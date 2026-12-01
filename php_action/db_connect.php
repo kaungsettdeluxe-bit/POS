@@ -4,7 +4,7 @@ $localhost = "localhost";
 $username = "thebertg_admin";
 $password = "thebertg_admin";
 $dbname = "thebertg_pos";
-$store_url = "//104.253.175.163/pos/";
+$store_url = "https://pos.fr-host.fr/";
 // db 
 $connect = new mysqli($localhost, $username, $password, $dbname);
 // check connection
