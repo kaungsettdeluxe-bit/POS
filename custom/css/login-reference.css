@@ -1,0 +1,148 @@
+/* Login page restyled to follow the supplied Stockly UI reference. */
+.login-page {
+  min-height: 100vh;
+  margin: 0;
+  background: #f5f6f8;
+  color: #171a20;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.login-page * { box-sizing: border-box; }
+.login-page :focus-visible {
+  outline: 2px solid #4f46e5;
+  outline-offset: 2px;
+}
+
+.login-page .login-container {
+  display: flex;
+  width: 100%;
+  max-width: 520px;
+  min-height: 100vh;
+  align-items: center;
+  padding: 32px 20px;
+}
+
+.login-page .login-layout {
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #e6e8ec;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(16, 24, 40, .08);
+}
+
+.login-page .login-intro { display: none; }
+
+.login-page .login-form-column {
+  float: none;
+  display: block;
+  width: 100%;
+  padding: 40px 42px 25px;
+}
+
+.login-page .login-card {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.login-page .login-card-heading { margin-bottom: 28px; }
+.login-page .login-welcome {
+  margin: 0 0 7px;
+  color: #4f46e5;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.login-page .login-card-heading h2 {
+  margin: 0;
+  color: #171a20;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.login-page .login-subtitle {
+  margin: 7px 0 0;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.login-page .login-field { margin-bottom: 19px; }
+.login-page .login-field label {
+  display: block;
+  margin-bottom: 7px;
+  color: #374151;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.login-page .login-input-wrap > .fa { color: #6b7280; }
+.login-page .login-input-wrap .form-control {
+  height: 44px;
+  border: 1px solid #e6e8ec;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+  color: #171a20;
+  font-size: 13px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.login-page .login-input-wrap .form-control::placeholder { color: #9ca3af; }
+.login-page .login-input-wrap .form-control:focus {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, .12);
+}
+
+.login-page .login-submit {
+  height: 44px;
+  margin-top: 5px;
+  border: 1px solid #4f46e5;
+  border-radius: 8px;
+  background: #4f46e5;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background .15s, border-color .15s, transform .05s;
+}
+.login-page .login-submit:hover,
+.login-page .login-submit:focus {
+  border-color: #4338ca;
+  background: #4338ca;
+  box-shadow: none;
+  transform: none;
+}
+.login-page .login-submit:active { transform: translateY(1px); }
+
+.login-page .login-security {
+  margin: 23px 0 0;
+  color: #6b7280;
+  font-size: 12px;
+  text-align: center;
+}
+.login-page .login-security .fa { color: #047857; }
+.login-page .login-copyright {
+  margin: 26px 0 0;
+  color: #9ca3af;
+  font-size: 11px;
+  text-align: center;
+}
+.login-page .messages:empty { display: none; }
+.login-page .messages .alert {
+  margin: -10px 0 18px;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #b45309;
+  box-shadow: none;
+  font-size: 12.5px;
+}
+
+@media (max-width: 480px) {
+  .login-page .login-container { padding: 18px 12px; }
+  .login-page .login-form-column { padding: 32px 24px 22px; }
+  .login-page .login-card-heading h2 { font-size: 22px; }
+}
