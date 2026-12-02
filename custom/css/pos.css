@@ -1,0 +1,116 @@
+/* Dedicated checkout styling: loaded only by pos.php. */
+body {
+  background: #f3f6f8;
+}
+
+.breadcrumb {
+  margin-top: 16px;
+  background: transparent;
+  padding-left: 0;
+}
+
+body h4 {
+  color: #172b4d;
+  font-size: 24px;
+  font-weight: 700;
+  margin: 12px 0 18px;
+}
+
+.panel-default {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 8px 26px rgba(27, 45, 70, .09);
+  overflow: hidden;
+}
+
+.panel-default > .panel-heading {
+  background: #fff;
+  border-color: #edf0f3;
+  color: #172b4d;
+  font-size: 17px;
+  font-weight: 700;
+  padding: 18px 22px;
+}
+
+.panel-default > .panel-body {
+  padding: 22px;
+}
+
+#barcodeScan {
+  height: 52px;
+  border: 2px solid #1976d2;
+  border-radius: 6px 0 0 6px;
+  box-shadow: none;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+#barcodeScan:focus {
+  border-color: #0b5cad;
+  box-shadow: 0 0 0 3px rgba(25, 118, 210, .15);
+}
+
+#cameraScanBtn {
+  height: 52px;
+  min-width: 58px;
+  color: #fff;
+  background: #1976d2;
+  border-color: #1976d2;
+}
+
+#barcodeScanFeedback {
+  display: inline-block;
+  margin: 8px 0;
+}
+
+#cameraPreview {
+  min-height: 220px;
+  background: #101820;
+}
+
+#productTable {
+  margin-top: 18px;
+}
+
+#productTable thead th {
+  background: #f5f8fa;
+  border-bottom: 2px solid #e5eaf0;
+  color: #405168;
+  white-space: nowrap;
+}
+
+#productTable tbody td {
+  vertical-align: middle;
+}
+
+#subTotal,
+#totalAmount,
+#grandTotal {
+  font-weight: 700;
+}
+
+#grandTotal {
+  color: #087443;
+  font-size: 18px;
+}
+
+#addRowBtn,
+#resetOrderForm {
+  margin-right: 6px;
+}
+
+@media (max-width: 767px) {
+  .panel-default > .panel-body {
+    padding: 14px;
+  }
+
+  #productTable {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  #barcodeScan {
+    font-size: 16px;
+  }
+}
