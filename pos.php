@@ -1,16 +1,20 @@
 <?php
-// POS checkout page. Reuse the order-entry screen, which includes barcode
-// input with camera scanning and the hardware-scanner/keyboard fallback.
+// Dedicated POS checkout. It intentionally reuses the existing order workflow,
+// validation, inventory updates, and createOrder.php save endpoint.
 if (!isset($_GET['o']) || $_GET['o'] === '') {
     $_GET['o'] = 'add';
 }
 
-// Add the POS-specific camera handler immediately after the order-page script
-// so it can replace its camera setup with a permission-on-click flow.
 ob_start();
 require __DIR__ . '/orders.php';
 $page = ob_get_clean();
-$orderScript = '<script src="custom/js/order.js"></script>';
-$posCameraScript = $orderScript . "\n<script src=\"custom/js/pos-camera.js\"></script>";
 
-echo str_replace($orderScript, $posCameraScript, $page);
+$page = str_replace('</head>', '<link rel="stylesheet" href="custom/css/pos.css">' . "\n</head>", $page);
+$page = str_replace('Add Order', 'Fast Checkout', $page);
+$page = str_replace('Add Orders', 'Fast Checkout', $page);
+
+$orderScript = '<script src="custom/js/order.js"></script>';
+$posScripts = $orderScript . "\n<script src=\"custom/js/pos-camera.js\"></script>\n" .
+    '<script>$(function(){ $("#barcodeScan").trigger("focus"); });</script>';
+
+echo str_replace($orderScript, $posScripts, $page);
