@@ -3,7 +3,7 @@
 <?php
 $isAdmin = isset($_SESSION['userId']) && $_SESSION['userId'] == 1;
 $menuItems = array(
-    array('label' => 'POS', 'description' => 'Point of sale checkout terminal', 'href' => 'pos.php', 'icon' => 'fa-cash', 'admin' => false),
+    array('label' => 'POS', 'description' => 'Point of sale checkout terminal', 'href' => 'pos.php', 'icon' => 'fa-barcode', 'admin' => false),
     array('label' => 'Dashboard', 'description' => 'Store overview and quick access', 'href' => 'dashboard.php', 'icon' => 'fa-dashboard', 'admin' => false),
     array('label' => 'Brand', 'description' => 'Manage product brands', 'href' => 'brand.php', 'icon' => 'fa-tags', 'admin' => true),
     array('label' => 'Category', 'description' => 'Organize your products', 'href' => 'categories.php', 'icon' => 'fa-th-large', 'admin' => true),
