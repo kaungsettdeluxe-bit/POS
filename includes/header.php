@@ -200,38 +200,7 @@ if (!isset($_SESSION['userId'])) {
 </nav>
 
 <!-- Main content area (just for context, the navbar remains functional) -->
-<div class="container">
-    <div class="jumbotron" style="margin-top: 20px; background-color: #f8f8f8;">
-        <h2><i class="glyphicon glyphicon-stats"></i> Stock Management Dashboard</h2>
-        <p>The navigation menu above is fully <strong>collapsible on mobile devices</strong>. Resize your browser window or test on a smartphone — the hamburger toggle button appears automatically. All dropdowns and admin links are fully responsive.</p>
-        <p>✅ Brand, Category, Product, Orders, Reports, Import Brand, and User settings are available in the collapsible menu.</p>
-        <hr>
-        <p><span class="label label-success">Responsive Navbar</span> <span class="label label-info">Bootstrap 3 Collapse</span> <span class="label label-primary">Mobile Ready</span></p>
-    </div>
-    <div class="row">
-        <div class="col-md-4">
-            <div class="panel panel-default">
-                <div class="panel-heading">Quick Stats</div>
-                <div class="panel-body">Inventory overview, low stock alerts, and order summaries.</div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="panel panel-default">
-                <div class="panel-heading">Recent Orders</div>
-                <div class="panel-body">Manage your latest transactions seamlessly on any device.</div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="panel panel-default">
-                <div class="panel-heading">Admin Tools</div>
-                <div class="panel-body">Brand, categories, products, and user management — all accessible from the mobile-friendly menu.</div>
-            </div>
-        </div>
-    </div>
-    <footer class="text-center" style="margin-top: 30px; padding: 20px 0; border-top: 1px solid #eee;">
-        <p>Stock Management System | Fully collapsible navbar for mobile & tablet</p>
-    </footer>
-</div>
+
 
 <!-- Optional: ensure any dynamic dropdown or collapse works even after dynamic content (but fine) -->
 <script>
