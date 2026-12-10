@@ -252,7 +252,10 @@ function removeSuppliers(supplierId = null) {
 										});
 									}); // /.alert
 							} else {
-
+								$('.remove-messages').html('<div class="alert alert-danger">'+
+									'<button type="button" class="close" data-dismiss="alert">&times;</button>'+
+									'<strong><i class="glyphicon glyphicon-remove-sign"></i></strong> '+ response.messages +
+								'</div>');
 							} // /else
 						} // /response messages
 					}); // /ajax function to remove the supplier
@@ -267,3 +270,29 @@ function removeSuppliers(supplierId = null) {
 		alert('error!! Refresh the page again');
 	}
 } // /remove suppliers function
+
+function viewSupplierHistory(supplierId, supplierName) {
+	if(!supplierId) {
+		alert('error!! Refresh the page again');
+		return;
+	}
+
+	$("#supplierHistoryName").text(supplierName);
+	$("#supplierHistoryTable tbody").empty();
+
+	$.ajax({
+		url: 'php_action/fetchSupplierPurchaseHistory.php',
+		type: 'post',
+		data: {supplierId: supplierId},
+		dataType: 'json',
+		success:function(response) {
+			$.each(response.data, function(index, row) {
+				$("#supplierHistoryTable tbody").append(
+					'<tr><td>'+row[0]+'</td><td>'+row[1]+'</td><td>'+row[2]+'</td>'+
+					'<td>'+row[3]+'</td><td>'+row[4]+'</td><td>'+row[5]+'</td>'+
+					'<td>'+row[6]+'</td><td>'+row[7]+'</td></tr>'
+				);
+			});
+		}
+	});
+}

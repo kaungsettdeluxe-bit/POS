@@ -26,6 +26,8 @@
 						<tr>							
 							<th>Supplier Name</th>
 							<th>Status</th>
+							<th>Purchases</th>
+							<th>Active Purchase Total</th>
 							<th style="width:15%;">Options</th>
 						</tr>
 					</thead>
@@ -164,6 +166,39 @@
   </div><!-- /.modal-dialog -->
 </div><!-- /.modal -->
 <!-- /remove supplier -->
+
+<!-- supplier purchase history -->
+<div class="modal fade" tabindex="-1" role="dialog" id="supplierHistoryModal">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        <h4 class="modal-title"><i class="glyphicon glyphicon-time"></i> Purchase History - <span id="supplierHistoryName"></span></h4>
+      </div>
+      <div class="modal-body">
+        <table class="table table-striped" id="supplierHistoryTable">
+          <thead>
+            <tr>
+              <th>Purchase</th>
+              <th>Date</th>
+              <th>Items</th>
+              <th>Grand Total</th>
+              <th>Paid</th>
+              <th>Due</th>
+              <th>Payment</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- /supplier purchase history -->
 
 <script src="custom/js/supplier.js"></script>
 
