@@ -2,7 +2,13 @@
 
 require_once 'core.php';
 
-$sql = "SELECT supplier_id, supplier_name, supplier_active, supplier_status FROM suppliers WHERE supplier_status = 1";
+$sql = "SELECT s.supplier_id, s.supplier_name, s.supplier_active, s.supplier_status,
+               COUNT(po.purchase_id) AS purchase_count,
+               COALESCE(SUM(CASE WHEN po.purchase_status = 1 THEN po.grand_total ELSE 0 END), 0) AS purchase_total
+        FROM suppliers s
+        LEFT JOIN purchase_orders po ON po.supplier_id = s.supplier_id
+        WHERE s.supplier_status = 1
+        GROUP BY s.supplier_id, s.supplier_name, s.supplier_active, s.supplier_status";
 $result = $connect->query($sql);
 
 $output = array('data' => array());
@@ -29,6 +35,7 @@ if($result->num_rows > 0) {
 	    Action <span class="caret"></span>
 	  </button>
 	  <ul class="dropdown-menu">
+	    <li><a type="button" data-toggle="modal" data-target="#supplierHistoryModal" onclick="viewSupplierHistory('.$supplierId.', \''.htmlspecialchars($row[1], ENT_QUOTES, 'UTF-8').'\')"> <i class="glyphicon glyphicon-time"></i> Purchase History</a></li>
 	    <li><a type="button" data-toggle="modal" data-target="#editSupplierModal" onclick="editSuppliers('.$supplierId.')"> <i class="glyphicon glyphicon-edit"></i> Edit</a></li>
 	    <li><a type="button" data-toggle="modal" data-target="#removeSupplierModal" onclick="removeSuppliers('.$supplierId.')"> <i class="glyphicon glyphicon-trash"></i> Remove</a></li>       
 	  </ul>
@@ -37,6 +44,8 @@ if($result->num_rows > 0) {
  	$output['data'][] = array( 		
  		$row[1], 		
  		$activeSuppliers,
+		intval($row[4]),
+		number_format(floatval($row[5]), 2),
  		$button
  		); 	
  } // /while 
