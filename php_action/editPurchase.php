@@ -1,86 +1,70 @@
-<?php 	
+<?php
+require_once __DIR__ . '/core.php';
+require_once __DIR__ . '/inventory_helpers.php';
 
-require_once 'core.php';
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') { pos_reply(false, 'POST required.'); exit; }
+try {
+    $purchaseId = filter_var(isset($_POST['purchaseId']) ? $_POST['purchaseId'] : null, FILTER_VALIDATE_INT, array('options'=>array('min_range'=>1)));
+    if (!$purchaseId) throw new Exception('Invalid purchase ID.');
+    $purchaseDate = pos_date(isset($_POST['purchaseDate']) ? $_POST['purchaseDate'] : '', 'purchase date');
+    $supplierId = filter_var(isset($_POST['supplierId']) ? $_POST['supplierId'] : null, FILTER_VALIDATE_INT, array('options'=>array('min_range'=>1)));
+    if (!$supplierId) throw new Exception('Select a valid supplier.');
+    $lines = pos_lines_from_post();
+    $subTotal=pos_header_number('subTotalValue'); $totalAmount=pos_header_number('totalAmountValue');
+    $discount=pos_header_number('discount'); $grandTotal=pos_header_number('grandTotalValue');
+    $paid=pos_header_number('paid'); $due=pos_header_number('dueValue');
+    $paymentType=filter_var(isset($_POST['paymentType'])?$_POST['paymentType']:null,FILTER_VALIDATE_INT);
+    $paymentStatus=filter_var(isset($_POST['paymentStatus'])?$_POST['paymentStatus']:null,FILTER_VALIDATE_INT);
+    if (!$paymentType || !$paymentStatus) throw new Exception('Invalid payment details.');
+    $lineSum=0; foreach($lines as $line) $lineSum += $line['total'];
+    if (abs($lineSum-$subTotal)>0.02 || abs(($paid+$due)-$grandTotal)>0.02) throw new Exception('Purchase totals are inconsistent.');
 
-$valid['success'] = array('success' => false, 'messages' => array());
+    $connect->begin_transaction();
+    $lock=$connect->prepare('SELECT purchase_status FROM purchase_orders WHERE purchase_id=? FOR UPDATE');
+    if(!$lock) throw new Exception('Could not prepare purchase lookup.');
+    $lock->bind_param('i',$purchaseId);
+    if(!$lock->execute()){ $lock->close(); throw new Exception('Could not read purchase.'); }
+    $lock->bind_result($status);
+    if(!$lock->fetch() || (int)$status!==1){$lock->close();throw new Exception('Purchase not found or already removed.');}
+    $lock->close();
 
-if($_POST) {	
-	$purchaseId = $_POST['purchaseId'];
+    $old=$connect->prepare('SELECT product_id, quantity FROM purchase_order_item WHERE purchase_id=? AND purchase_item_status=1 FOR UPDATE');
+    if(!$old) throw new Exception('Could not prepare previous purchase item lookup.');
+    $old->bind_param('i',$purchaseId); $old->execute(); $old->bind_result($oldProductId,$oldQuantity);
+    $oldLines=array(); while($old->fetch()) $oldLines[]=array((int)$oldProductId,(float)$oldQuantity);
+    $old->close();
+    foreach($oldLines as $oldLine) {
+        pos_change_stock($connect,$oldLine[0],-$oldLine[1],'OUT','Reverse before editing purchase #'.$purchaseId,'purchase',$purchaseId,(int)$_SESSION['userId']);
+    }
 
-	$purchaseDate           = date('Y-m-d', strtotime($_POST['purchaseDate']));
-  $supplierId             = $_POST['supplierId'];
-  $subTotalValue          = $_POST['subTotalValue'];
-  $totalAmountValue       = $_POST['totalAmountValue'];
-  $discount               = $_POST['discount'];
-  $grandTotalValue        = $_POST['grandTotalValue'];
-  $paid                   = $_POST['paid'];
-  $dueValue               = $_POST['dueValue'];
-  $paymentType            = $_POST['paymentType'];
-  $paymentStatus          = $_POST['paymentStatus'];
-	$userid                 = $_SESSION['userId'];
-				
-	$sql = "UPDATE purchase_orders SET purchase_date = '$purchaseDate', supplier_id = '$supplierId', sub_total = '$subTotalValue', total_amount = '$totalAmountValue', discount = '$discount', grand_total = '$grandTotalValue', paid = '$paid', due = '$dueValue', payment_type = '$paymentType', payment_status = '$paymentStatus', purchase_status = 1, user_id = '$userid' WHERE purchase_id = {$purchaseId}";	
-	$connect->query($sql);
-	
-	$readyToUpdatePurchaseItem = false;
-	// RESTORE product quantities (subtract what was previously added)
-	for($x = 0; $x < count($_POST['productName']); $x++) {		
-		$updateProductQuantitySql = "SELECT product.quantity FROM product WHERE product.product_id = ".$_POST['productName'][$x]."";
-		$updateProductQuantityData = $connect->query($updateProductQuantitySql);			
-			
-		while ($updateProductQuantityResult = $updateProductQuantityData->fetch_row()) {
-			// get old purchase item quantity to restore it
-			$oldItemTableSql = "SELECT purchase_order_item.quantity FROM purchase_order_item WHERE purchase_order_item.purchase_id = {$purchaseId}";
-			$oldItemResult = $connect->query($oldItemTableSql);
-			$oldItemData = $oldItemResult->fetch_row();
+    $delete=$connect->prepare('DELETE FROM purchase_order_item WHERE purchase_id=?');
+    if(!$delete) throw new Exception('Could not prepare old purchase item removal.');
+    $delete->bind_param('i',$purchaseId);
+    if(!$delete->execute()){$delete->close();throw new Exception('Could not replace old purchase items.');}
+    $delete->close();
 
-			// subtract old quantity to restore product stock
-			$editQuantity = $updateProductQuantityResult[0] - $oldItemData[0];							
+    $update=$connect->prepare('UPDATE purchase_orders SET purchase_date=?, supplier_id=?, sub_total=?, total_amount=?, discount=?, grand_total=?, paid=?, due=?, payment_type=?, payment_status=?, purchase_status=1, user_id=? WHERE purchase_id=?');
+    if(!$update) throw new Exception('Could not prepare purchase update.');
+    $values=array_map(function($v){return number_format($v,2,'.','');},array($subTotal,$totalAmount,$discount,$grandTotal,$paid,$due));
+    $userId=(int)$_SESSION['userId'];
+    $update->bind_param('sissssssiiii',$purchaseDate,$supplierId,$values[0],$values[1],$values[2],$values[3],$values[4],$values[5],$paymentType,$paymentStatus,$userId,$purchaseId);
+    if(!$update->execute()){$update->close();throw new Exception('Could not update purchase.');}
+    $update->close();
 
-			$updateQuantitySql = "UPDATE product SET quantity = $editQuantity WHERE product_id = ".$_POST['productName'][$x]."";
-			$connect->query($updateQuantitySql);		
-		} // while	
-		
-		if(count($_POST['productName']) == count($_POST['productName'])) {
-			$readyToUpdatePurchaseItem = true;			
-		}
-	} // /for quantity
-
-	// remove old purchase order items
-	for($x = 0; $x < count($_POST['productName']); $x++) {			
-		$removePurchaseSql = "DELETE FROM purchase_order_item WHERE purchase_id = {$purchaseId}";
-		$connect->query($removePurchaseSql);	
-	} // /for quantity
-
-	if($readyToUpdatePurchaseItem) {
-		// insert new purchase order items
-		for($x = 0; $x < count($_POST['productName']); $x++) {			
-			$updateProductQuantitySql = "SELECT product.quantity FROM product WHERE product.product_id = ".$_POST['productName'][$x]."";
-			$updateProductQuantityData = $connect->query($updateProductQuantitySql);
-			
-			while ($updateProductQuantityResult = $updateProductQuantityData->fetch_row()) {
-				// INCREASE product quantity for new purchase
-				$updateQuantity[$x] = $updateProductQuantityResult[0] + $_POST['quantity'][$x];							
-					// update product table
-					$updateProductTable = "UPDATE product SET quantity = '".$updateQuantity[$x]."' WHERE product_id = ".$_POST['productName'][$x]."";
-					$connect->query($updateProductTable);
-
-					// add into purchase_order_item
-				$purchaseItemSql = "INSERT INTO purchase_order_item (purchase_id, product_id, quantity, rate, total, purchase_item_status) 
-				VALUES ({$purchaseId}, '".$_POST['productName'][$x]."', '".$_POST['quantity'][$x]."', '".$_POST['rateValue'][$x]."', '".$_POST['totalValue'][$x]."', 1)";
-
-				$connect->query($purchaseItemSql);		
-			} // while	
-		} // /for quantity
-	}
-
-	
-
-	$valid['success'] = true;
-	$valid['messages'] = "Successfully Updated";		
-	
-	$connect->close();
-
-	echo json_encode($valid);
- 
-} // /if $_POST
+    $itemStmt=$connect->prepare('INSERT INTO purchase_order_item (purchase_id, product_id, quantity, rate, total, purchase_item_status) VALUES (?, ?, ?, ?, ?, 1)');
+    if(!$itemStmt) throw new Exception('Could not prepare replacement purchase items.');
+    foreach($lines as $line) {
+        pos_change_stock($connect,$line['product_id'],$line['quantity'],'IN','Edited purchase #'.$purchaseId,'purchase',$purchaseId,$userId);
+        $qty=(string)$line['quantity'];$rate=(string)$line['rate'];$total=(string)$line['total'];
+        $itemStmt->bind_param('iisss',$purchaseId,$line['product_id'],$qty,$rate,$total);
+        if(!$itemStmt->execute()) throw new Exception('Could not save replacement purchase item.');
+    }
+    $itemStmt->close();
+    $connect->commit();
+    pos_reply(true,'Successfully Updated');
+} catch(Exception $e) {
+    $connect->rollback();
+    error_log('POS editPurchase failed: '.$e->getMessage());
+    pos_reply(false,$e->getMessage());
+}
+?>
