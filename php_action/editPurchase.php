@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/core.php';
+pos_require_admin();
 require_once __DIR__ . '/inventory_helpers.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { pos_reply(false, 'POST required.'); exit; }
