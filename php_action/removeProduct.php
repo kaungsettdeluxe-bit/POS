@@ -1,27 +1,10 @@
-<?php 	
-
-require_once 'core.php';
-pos_require_admin();
-
-
-$valid['success'] = array('success' => false, 'messages' => array());
-
-$productId = $_POST['productId'];
-
-if($productId) { 
-
- $sql = "UPDATE product SET active = 2, status = 2 WHERE product_id = {$productId}";
-
- if($connect->query($sql) === TRUE) {
- 	$valid['success'] = true;
-	$valid['messages'] = "Successfully Removed";		
- } else {
- 	$valid['success'] = false;
- 	$valid['messages'] = "Error while remove the brand";
- }
- 
- $connect->close();
-
- echo json_encode($valid);
- 
-} // /if $_POST
+<?php
+require_once __DIR__ . '/core.php';pos_require_admin();
+header('Content-Type: application/json; charset=utf-8');
+$id=filter_var(isset($_POST['productId'])?$_POST['productId']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1}));
+if(!$id){echo json_encode(array('success'=>false,'messages'=>'Invalid product ID.'));exit;}
+$s=$connect->prepare('UPDATE product SET active=2,status=2 WHERE product_id=?');
+if(!$s){echo json_encode(array('success'=>false,'messages'=>'Could not remove product.'));exit;}
+$s->bind_param('i',$id);$ok=$s->execute();$s->close();
+echo json_encode(array('success'=>$ok,'messages'=>$ok?'Successfully Removed':'Could not remove product.'));
+?>
