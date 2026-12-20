@@ -52,9 +52,10 @@ try {
     for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
         $cells = $sheet->rangeToArray('A' . $rowNumber . ':B' . $rowNumber, null, true, false);
         $brandName = isset($cells[0][0]) ? trim((string) $cells[0][0]) : '';
-        $active = isset($cells[0][1]) ? filter_var($cells[0][1], FILTER_VALIDATE_INT) : false;
+        $activeValue = isset($cells[0][1]) ? trim((string) $cells[0][1]) : '';
+        $active = is_numeric($activeValue) && (float) $activeValue === (float) (int) $activeValue ? (int) $activeValue : false;
 
-        if ($brandName === '' && ($active === false || $active === null || $active === '')) continue;
+        if ($brandName === '' && $activeValue === '') continue;
         if ($brandName === '' || strlen($brandName) > 255 || !in_array($active, array(1, 2), true)) {
             throw new Exception('Invalid brand name or status on spreadsheet row ' . $rowNumber . '. Status must be 1 (Available) or 2 (Not Available).');
         }
