@@ -1,19 +1,10 @@
-<?php 	
-
-require_once 'core.php';
-
-$orderId = $_POST['orderId'];
-
-$valid = array('order' => array(), 'order_item' => array());
-
-$sql = "SELECT orders.order_id, orders.order_date, orders.client_name, orders.client_contact, orders.sub_total, orders.vat, orders.total_amount, orders.discount, orders.grand_total, orders.paid, orders.due, orders.payment_type, orders.payment_status FROM orders 	
-	WHERE orders.order_id = {$orderId}";
-
-$result = $connect->query($sql);
-$data = $result->fetch_row();
-$valid['order'] = $data;
-
-
-$connect->close();
-
-echo json_encode($valid);
+<?php
+require_once __DIR__ . '/core.php';
+header('Content-Type: application/json; charset=utf-8');
+$orderId=filter_var(isset($_POST['orderId'])?$_POST['orderId']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1}));
+$out=array('order'=>array(),'order_item'=>array());
+if(!$orderId){echo json_encode($out);exit;}
+$stmt=$connect->prepare('SELECT order_id, order_date, client_name, client_contact, sub_total, vat, total_amount, discount, grand_total, paid, due, payment_type, payment_status FROM orders WHERE order_id=? AND order_status=1');
+if($stmt){$stmt->bind_param('i',$orderId);$stmt->execute();$res=$stmt->get_result();if($res&&$res->num_rows)$out['order']=$res->fetch_row();$stmt->close();}
+echo json_encode($out);
+?>
