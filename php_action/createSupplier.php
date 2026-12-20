@@ -1,6 +1,7 @@
 <?php 	
 
 require_once 'core.php';
+pos_require_admin();
 
 $valid['success'] = array('success' => false, 'messages' => array());
 
