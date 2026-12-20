@@ -8,8 +8,8 @@ $uploadedPath=null;
 try{
  $name=trim(isset($_POST['productName'])?$_POST['productName']:'');
  $barcode=trim(isset($_POST['barcode'])?$_POST['barcode']:'');
- $brand=filter_var(isset($_POST['brandName'])?$_POST['brandName']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1}));
- $category=filter_var(isset($_POST['categoryName'])?$_POST['categoryName']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1}));
+ $brand=filter_var(isset($_POST['brandName'])?$_POST['brandName']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1)));
+ $category=filter_var(isset($_POST['categoryName'])?$_POST['categoryName']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1)));
  $status=filter_var(isset($_POST['productStatus'])?$_POST['productStatus']:null,FILTER_VALIDATE_INT);
  $quantity=pos_number(isset($_POST['quantity'])?$_POST['quantity']:null,'quantity',0);
  $rate=pos_number(isset($_POST['rate'])?$_POST['rate']:null,'rate',0);
