@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           mapfile -d '' files < <(find . -type f -name '*.php' -not -path './vendor/*' -print0)
-          if (('${#files[@]}' == 0)); then
+          if ((${#files[@]} == 0)); then
             echo "No PHP files found."
             exit 0
           fi
