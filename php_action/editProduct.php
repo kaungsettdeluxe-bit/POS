@@ -7,7 +7,7 @@ try{
  $id=filter_var(isset($_POST['productId'])?$_POST['productId']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1)));
  $name=trim(isset($_POST['editProductName'])?$_POST['editProductName']:'');
  $barcode=trim(isset($_POST['editBarcode'])?$_POST['editBarcode']:'');
- $brand=filter_var(isset($_POST['editBrandName'])?$_POST['editBrandName']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1}));
+ $brand=filter_var(isset($_POST['editBrandName'])?$_POST['editBrandName']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1)));
  $category=filter_var(isset($_POST['editCategoryName'])?$_POST['editCategoryName']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1}));
  $status=filter_var(isset($_POST['editProductStatus'])?$_POST['editProductStatus']:null,FILTER_VALIDATE_INT);
  $quantity=pos_number(isset($_POST['editQuantity'])?$_POST['editQuantity']:null,'quantity',0);
