@@ -5,7 +5,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') { pos_reply(false, 'POST required.');
 try {
     $orderId=filter_var(isset($_POST['orderId'])?$_POST['orderId']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1)));
     if(!$orderId) throw new Exception('Invalid order ID.');
-    $connect->begin_transaction();
+    if (!$connect->begin_transaction()) throw new Exception('Could not start database transaction.');
     $lock=$connect->prepare('SELECT order_status FROM orders WHERE order_id=? FOR UPDATE');
     if(!$lock) throw new Exception('Could not prepare order lookup.');
     $lock->bind_param('i',$orderId);$lock->execute();$lock->bind_result($status);
@@ -22,6 +22,6 @@ try {
     $updateItems=$connect->prepare('UPDATE order_item SET order_item_status=2 WHERE order_id=?');
     if(!$updateItems) throw new Exception('Could not prepare item cancellation.');
     $updateItems->bind_param('i',$orderId);if(!$updateItems->execute()){$updateItems->close();throw new Exception('Could not cancel order items.');}$updateItems->close();
-    $connect->commit();pos_reply(true,'Successfully Removed');
+    if (!$connect->commit()) throw new Exception('Could not commit database transaction.');pos_reply(true,'Successfully Removed');
 } catch(Exception $e){$connect->rollback();error_log('POS removeOrder failed: '.$e->getMessage());pos_reply(false,$e->getMessage());}
 ?>
