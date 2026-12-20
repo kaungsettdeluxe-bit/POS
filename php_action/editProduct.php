@@ -13,7 +13,7 @@ try{
  $status=filter_var(isset($_POST['editProductStatus'])?$_POST['editProductStatus']:null,FILTER_VALIDATE_INT);
  $quantity=pos_number(isset($_POST['editQuantity'])?$_POST['editQuantity']:null,'quantity',0);
  $rate=pos_number(isset($_POST['editRate'])?$_POST['editRate']:null,'rate',0);
- if(!$id||$name===''||strlen($name)>255||strlen($barcode)>255||!$brand||!$category||($status!==0&&$status!==1))throw new Exception('Invalid product details.');
+ if(!$id||$name===''||strlen($name)>255||strlen($barcode)>255||!$brand||!$category||($status!==1&&$status!==2))throw new Exception('Invalid product details.');
  $connect->begin_transaction();
  $lock=$connect->prepare('SELECT quantity FROM product WHERE product_id=? FOR UPDATE');
  if(!$lock)throw new Exception('Could not prepare product lookup.');
