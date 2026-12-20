@@ -20,10 +20,10 @@ try{
  if(!$lock->fetch()){$lock->close();throw new Exception('Product not found.');}$lock->close();
  if(!is_numeric($oldRaw))throw new Exception('Existing product quantity is invalid.');
  $old=(float)$oldRaw;$new=(float)$quantity;
- $stmt=$connect->prepare('UPDATE product SET product_name=?, barcode=?, brand_id=?, categories_id=?, quantity=?, rate=?, active=?, status=1 WHERE product_id=?');
+ $stmt=$connect->prepare('UPDATE product SET product_name=?, barcode=?, brand_id=?, categories_id=?, rate=?, active=?, status=1 WHERE product_id=?');
  if(!$stmt)throw new Exception('Could not prepare product update.');
- $qty=(string)$quantity;$rateText=(string)$rate;
- $stmt->bind_param('ssiissii',$name,$barcode,$brand,$category,$qty,$rateText,$status,$id);
+ $rateText=(string)$rate;
+ $stmt->bind_param('ssiisii',$name,$barcode,$brand,$category,$rateText,$status,$id);
  if(!$stmt->execute()){$stmt->close();throw new Exception('Could not update product.');}$stmt->close();
  $diff=$new-$old;
  if(abs($diff)>0.000001)pos_change_stock($connect,$id,$diff,'ADJUSTMENT','Manual Adjustment','adjustment',null,(int)$_SESSION['userId']);
