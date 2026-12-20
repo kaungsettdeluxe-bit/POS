@@ -14,7 +14,7 @@ try{
  $quantity=pos_number(isset($_POST['editQuantity'])?$_POST['editQuantity']:null,'quantity',0);
  $rate=pos_number(isset($_POST['editRate'])?$_POST['editRate']:null,'rate',0);
  if(!$id||$name===''||strlen($name)>255||strlen($barcode)>255||!$brand||!$category||($status!==1&&$status!==2))throw new Exception('Invalid product details.');
- $connect->begin_transaction();
+ if (!$connect->begin_transaction()) throw new Exception('Could not start database transaction.');
  $lock=$connect->prepare('SELECT quantity FROM product WHERE product_id=? FOR UPDATE');
  if(!$lock)throw new Exception('Could not prepare product lookup.');
  $lock->bind_param('i',$id);$lock->execute();$lock->bind_result($oldRaw);
@@ -28,6 +28,6 @@ try{
  if(!$stmt->execute()){$stmt->close();throw new Exception('Could not update product.');}$stmt->close();
  $diff=$new-$old;
  if(abs($diff)>0.000001)pos_change_stock($connect,$id,$diff,'ADJUSTMENT','Manual Adjustment','adjustment',null,(int)$_SESSION['userId']);
- $connect->commit();pos_reply(true,'Successfully Updated');
+ if (!$connect->commit()) throw new Exception('Could not commit database transaction.');pos_reply(true,'Successfully Updated');
 }catch(Exception $e){$connect->rollback();error_log('POS editProduct failed: '.$e->getMessage());pos_reply(false,$e->getMessage());}
 ?>
