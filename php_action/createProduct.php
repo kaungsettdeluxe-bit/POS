@@ -1,53 +1,37 @@
-<?php 	
+<?php
+require_once __DIR__ . '/core.php';
+require_once __DIR__ . '/inventory_helpers.php';
+header('Content-Type: application/json; charset=utf-8');
+if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);pos_reply(false,'POST required.');exit;}
+$uploadedPath=null;
+try{
+ $name=trim(isset($_POST['productName'])?$_POST['productName']:'');
+ $barcode=trim(isset($_POST['barcode'])?$_POST['barcode']:'');
+ $brand=filter_var(isset($_POST['brandName'])?$_POST['brandName']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1}));
+ $category=filter_var(isset($_POST['categoryName'])?$_POST['categoryName']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1}));
+ $status=filter_var(isset($_POST['productStatus'])?$_POST['productStatus']:null,FILTER_VALIDATE_INT);
+ $quantity=pos_number(isset($_POST['quantity'])?$_POST['quantity']:null,'quantity',0);
+ $rate=pos_number(isset($_POST['rate'])?$_POST['rate']:null,'rate',0);
+ if($name===''||strlen($name)>255||strlen($barcode)>255||!$brand||!$category||($status!==0&&$status!==1))throw new Exception('Invalid product details.');
+ if(!isset($_FILES['productImage'])||$_FILES['productImage']['error']!==UPLOAD_ERR_OK)throw new Exception('A product image is required.');
+ if($_FILES['productImage']['size']>5*1024*1024)throw new Exception('Product image must be 5 MB or smaller.');
+ $finfo=new finfo(FILEINFO_MIME_TYPE);$mime=$finfo->file($_FILES['productImage']['tmp_name']);
+ $extensions=array('image/jpeg'=>'jpg','image/png'=>'png','image/gif'=>'gif');
+ if(!isset($extensions[$mime])||!getimagesize($_FILES['productImage']['tmp_name']))throw new Exception('Only valid JPG, PNG or GIF images are allowed.');
+ $dir=__DIR__.'/../assests/images/stock';
+ if(!is_dir($dir)||!is_writable($dir))throw new Exception('Product image directory is not writable.');
+ $fileName=bin2hex(random_bytes(16)).'.'.$extensions[$mime];
+ $absolute=$dir.'/'.$fileName;$uploadedPath='../assests/images/stock/'.$fileName;
+ if(!move_uploaded_file($_FILES['productImage']['tmp_name'],$absolute))throw new Exception('Could not save product image.');
 
-require_once 'core.php';
-
-$valid['success'] = array('success' => false, 'messages' => array());
-
-if($_POST) {	
-
-	$productName 		= $_POST['productName'];
-	$barcode 			= $_POST['barcode'];
-  // $productImage 	= $_POST['productImage'];
-  $quantity 			= $_POST['quantity'];
-  $rate 					= $_POST['rate'];
-  $brandName 			= $_POST['brandName'];
-  $categoryName 	= $_POST['categoryName'];
-  $productStatus 	= $_POST['productStatus'];
-
-	$type = explode('.', $_FILES['productImage']['name']);
-	$type = $type[count($type)-1];		
-	$url = '../assests/images/stock/'.uniqid(rand()).'.'.$type;
-	if(in_array($type, array('gif', 'jpg', 'jpeg', 'png', 'JPG', 'GIF', 'JPEG', 'PNG'))) {
-		if(is_uploaded_file($_FILES['productImage']['tmp_name'])) {			
-			if(move_uploaded_file($_FILES['productImage']['tmp_name'], $url)) {
-				
-				$sql = "INSERT INTO product (product_name, barcode, product_image, brand_id, categories_id, quantity, rate, active, status) 
-				VALUES ('$productName', '$barcode', '$url', '$brandName', '$categoryName', '$quantity', '$rate', '$productStatus', 1)";
-
-				if($connect->query($sql) === TRUE) {
-					$productId = $connect->insert_id;
-					// Log stock movement: initial stock-in
-					$userId = $_SESSION['userId'];
-					$movementSql = "INSERT INTO stock_movement (product_id, movement_type, quantity, previous_quantity, new_quantity, reason, reference_type, reference_id, user_id)
-						VALUES ('$productId', 'IN', '$quantity', '0', '$quantity', 'Initial Stock', 'product_create', '$productId', '$userId')";
-					$connect->query($movementSql);
-
-					$valid['success'] = true;
-					$valid['messages'] = "Successfully Added";	
-				} else {
-					$valid['success'] = false;
-					$valid['messages'] = "Error while adding the members";
-				}
-
-			}	else {
-				return false;
-			}	// /else	
-		} // if
-	} // if in_array 		
-
-	$connect->close();
-
-	echo json_encode($valid);
- 
-} // /if $_POST
+ $connect->begin_transaction();
+ $stmt=$connect->prepare('INSERT INTO product (product_name, barcode, product_image, brand_id, categories_id, quantity, rate, active, status) VALUES (?,?,?,?,?,?,?,?,1)');
+ if(!$stmt)throw new Exception('Could not prepare product creation.');
+ $qty=(string)$quantity;$rateText=(string)$rate;
+ $stmt->bind_param('sssisssi',$name,$barcode,$uploadedPath,$brand,$category,$qty,$rateText,$status);
+ if(!$stmt->execute()){$stmt->close();throw new Exception('Could not save product.');}
+ $productId=$connect->insert_id;$stmt->close();
+ if($quantity>0)pos_change_stock($connect,$productId,$quantity,'IN','Initial Stock','product_create',$productId,(int)$_SESSION['userId']);
+ $connect->commit();pos_reply(true,'Successfully Added','product_id',$productId);
+}catch(Exception $e){$connect->rollback();if($uploadedPath&&is_file(__DIR__.'/'.$uploadedPath))@unlink(__DIR__.'/'.$uploadedPath);error_log('POS createProduct failed: '.$e->getMessage());pos_reply(false,$e->getMessage());}
+?>
