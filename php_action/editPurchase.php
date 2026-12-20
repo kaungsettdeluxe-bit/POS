@@ -20,7 +20,7 @@ try {
     $lineSum=0; foreach($lines as $line) $lineSum += $line['total'];
     if (abs($lineSum-$subTotal)>0.02 || abs(($paid+$due)-$grandTotal)>0.02) throw new Exception('Purchase totals are inconsistent.');
 
-    $connect->begin_transaction();
+    if (!$connect->begin_transaction()) throw new Exception('Could not start database transaction.');
     $lock=$connect->prepare('SELECT purchase_status FROM purchase_orders WHERE purchase_id=? FOR UPDATE');
     if(!$lock) throw new Exception('Could not prepare purchase lookup.');
     $lock->bind_param('i',$purchaseId);
@@ -61,7 +61,7 @@ try {
         if(!$itemStmt->execute()) throw new Exception('Could not save replacement purchase item.');
     }
     $itemStmt->close();
-    $connect->commit();
+    if (!$connect->commit()) throw new Exception('Could not commit database transaction.');
     pos_reply(true,'Successfully Updated');
 } catch(Exception $e) {
     $connect->rollback();
