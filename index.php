@@ -1,57 +1,76 @@
-<?php 
+<?php
 require_once 'php_action/db_connect.php';
 
-session_start();
-
-if(isset($_SESSION['userId'])) {
-	header('location:'.$store_url.'dashboard.php');		
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+if (!empty($_SESSION['userId'])) {
+    header('Location: ' . $store_url . 'dashboard.php', true, 303);
+    exit;
 }
 
 $errors = array();
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $username = trim(isset($_POST['username']) ? $_POST['username'] : '');
+    $plainPassword = isset($_POST['password']) ? $_POST['password'] : '';
 
-if($_POST) {		
+    if ($username === '') {
+        $errors[] = 'Username is required';
+    }
+    if ($plainPassword === '') {
+        $errors[] = 'Password is required';
+    }
 
-	$username = $_POST['username'];
-	$password = $_POST['password'];
+    if (!$errors) {
+        $stmt = $connect->prepare('SELECT user_id, password FROM users WHERE username = ? LIMIT 1');
+        if (!$stmt) {
+            error_log('POS login prepare failed: ' . $connect->error);
+            $errors[] = 'Sign-in is temporarily unavailable. Please try again.';
+        } else {
+            $stmt->bind_param('s', $username);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            $user = $result ? $result->fetch_assoc() : null;
+            $stmt->close();
 
-	if(empty($username) || empty($password)) {
-		if($username == "") {
-			$errors[] = "Username is required";
-		} 
+            $authenticated = false;
+            if ($user && isset($user['password'])) {
+                $storedPassword = (string) $user['password'];
+                if (password_verify($plainPassword, $storedPassword)) {
+                    $authenticated = true;
+                    if (password_needs_rehash($storedPassword, PASSWORD_DEFAULT)) {
+                        $newHash = password_hash($plainPassword, PASSWORD_DEFAULT);
+                        $upgrade = $connect->prepare('UPDATE users SET password = ? WHERE user_id = ?');
+                        if ($upgrade) {
+                            $upgrade->bind_param('si', $newHash, $user['user_id']);
+                            $upgrade->execute();
+                            $upgrade->close();
+                        }
+                    }
+                } elseif (preg_match('/^[a-f0-9]{32}$/i', $storedPassword) && hash_equals(strtolower($storedPassword), md5($plainPassword))) {
+                    // One-time migration for existing MD5 accounts after successful authentication.
+                    $newHash = password_hash($plainPassword, PASSWORD_DEFAULT);
+                    $upgrade = $connect->prepare('UPDATE users SET password = ? WHERE user_id = ?');
+                    if ($upgrade) {
+                        $upgrade->bind_param('si', $newHash, $user['user_id']);
+                        $upgrade->execute();
+                        $upgrade->close();
+                        $authenticated = true;
+                    }
+                }
+            }
 
-		if($password == "") {
-			$errors[] = "Password is required";
-		}
-	} else {
-		$sql = "SELECT * FROM users WHERE username = '$username'";
-		$result = $connect->query($sql);
-
-		if($result->num_rows == 1) {
-			$password = md5($password);
-			// exists
-			$mainSql = "SELECT * FROM users WHERE username = '$username' AND password = '$password'";
-			$mainResult = $connect->query($mainSql);
-
-			if($mainResult->num_rows == 1) {
-				$value = $mainResult->fetch_assoc();
-				$user_id = $value['user_id'];
-
-				// set session
-				$_SESSION['userId'] = $user_id;
-
-				header('location:'.$store_url.'dashboard.php');	
-			} else{
-				
-				$errors[] = "Incorrect username/password combination";
-			} // /else
-		} else {		
-			$errors[] = "Username doesnot exists";		
-		} // /else
-	} // /else not empty username // password
-	
-} // /if $_POST
+            if ($authenticated) {
+                session_regenerate_id(true);
+                $_SESSION['userId'] = (int) $user['user_id'];
+                header('Location: ' . $store_url . 'dashboard.php', true, 303);
+                exit;
+            }
+            $errors[] = 'Incorrect username/password combination';
+        }
+    }
+}
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -106,12 +125,12 @@ if($_POST) {
 							foreach ($errors as $key => $value) {
 								echo '<div class="alert alert-warning" role="alert">
 								<i class="fa fa-exclamation-circle" aria-hidden="true"></i>
-								'.$value.'</div>';										
+								'.htmlspecialchars($value, ENT_QUOTES, 'UTF-8').'</div>';										
 							}
 						} ?>
 					</div>
 
-					<form action="<?php echo $_SERVER['PHP_SELF'] ?>" method="post" id="loginForm">
+					<form action="<?php echo htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES, 'UTF-8'); ?>" method="post" id="loginForm">
 						<div class="form-group login-field">
 							<label for="username">Username</label>
 							<div class="login-input-wrap">
