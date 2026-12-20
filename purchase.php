@@ -81,7 +81,7 @@ if($_GET['o'] == 'add') {
 			      		$supplierSql = "SELECT * FROM suppliers WHERE supplier_active = 1 AND supplier_status = 1";
 			      		$supplierData = $connect->query($supplierSql);
 			      		while($row = $supplierData->fetch_array()) {
-			      			echo "<option value='".$row['supplier_id']."'>".$row['supplier_name']."</option>";
+			      			echo "<option value='".(int)$row['supplier_id']."'>".htmlspecialchars((string)$row['supplier_name'], ENT_QUOTES, 'UTF-8')."</option>";
 			      		}
 			      	?>
 			      </select>
@@ -145,7 +145,7 @@ if($_GET['o'] == 'add') {
 				  							$productData = $connect->query($productSql);
 
 				  							while($row = $productData->fetch_array()) {								 		
-				  								echo "<option value='".$row['product_id']."' id='changeProduct".$row['product_id']."'>".$row['product_name']."</option>";
+				  								echo "<option value='".(int)$row['product_id']."' id='changeProduct".(int)$row['product_id']."'>".htmlspecialchars((string)$row['product_name'], ENT_QUOTES, 'UTF-8')."</option>";
 											 	} // /while 
 
 				  						?>
