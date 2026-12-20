@@ -69,8 +69,16 @@ function pos_change_stock($db, $productId, $delta, $movementType, $reason, $refe
     $stmt->close();
 }
 function pos_date($value, $field) {
-    $d = DateTime::createFromFormat('Y-m-d', (string)$value);
-    if (!$d || $d->format('Y-m-d') !== $value) throw new Exception('Invalid ' . $field . '. Use YYYY-MM-DD.');
-    return $d->format('Y-m-d');
+    $value = trim((string)$value);
+    $formats = array('!Y-m-d', '!m/d/Y');
+    foreach ($formats as $format) {
+        $d = DateTime::createFromFormat($format, $value);
+        $errors = DateTime::getLastErrors();
+        if ($d && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+            $checkFormat = substr($format, 1);
+            if ($d->format($checkFormat) === $value) return $d->format('Y-m-d');
+        }
+    }
+    throw new Exception('Invalid ' . $field . '. Use MM/DD/YYYY or YYYY-MM-DD.');
 }
 ?>
