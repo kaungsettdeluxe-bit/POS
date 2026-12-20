@@ -380,7 +380,7 @@ if($_GET['o'] == 'add') {
 			  									$selected = "";
 			  								}
 
-			  								echo "<option value='".$row['product_id']."' id='changeProduct".$row['product_id']."' ".$selected." >".$row['product_name']."</option>";
+			  								echo "<option value='".(int)$row['product_id']."' id='changeProduct".(int)$row['product_id']."' ".$selected." >".htmlspecialchars((string)$row['product_name'], ENT_QUOTES, 'UTF-8')."</option>";
 										 	} // /while 
 
 			  						?>
@@ -406,7 +406,7 @@ if($_GET['o'] == 'add') {
 			  									$selected = "";
 			  								}
 
-			  								//echo "<option value='".$row['product_id']."' id='changeProduct".$row['product_id']."' ".$selected." >".$row['product_name']."</option>";
+			  								//echo "<option value='".(int)$row['product_id']."' id='changeProduct".(int)$row['product_id']."' ".$selected." >".htmlspecialchars((string)$row['product_name'], ENT_QUOTES, 'UTF-8')."</option>";
 										 	} // /while 
 
 			  						?>
