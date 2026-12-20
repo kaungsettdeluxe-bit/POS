@@ -1,4 +1,5 @@
-<?php require_once 'includes/header.php'; ?>
+<?php require_once 'includes/header.php';
+if ((int) $_SESSION['userId'] !== 1) { http_response_code(403); exit('Administrator access required.'); } ?>
 
 <?php 
 $user_id = (int) $_SESSION['userId'];
