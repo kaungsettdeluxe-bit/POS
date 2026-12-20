@@ -18,6 +18,21 @@ if (empty($_SESSION['userId'])) {
     exit;
 }
 
+if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $providedToken = isset($_SERVER['HTTP_X_CSRF_TOKEN']) && is_string($_SERVER['HTTP_X_CSRF_TOKEN'])
+        ? $_SERVER['HTTP_X_CSRF_TOKEN']
+        : (isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : '');
+    if ($providedToken === '' || !hash_equals($_SESSION['csrf_token'], $providedToken)) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('success' => false, 'messages' => 'Your session token is invalid or expired. Refresh the page and try again.'));
+        exit;
+    }
+}
+
 function pos_require_admin() {
     // This project currently identifies its administrator as user_id 1.
     if (empty($_SESSION['userId']) || (int)$_SESSION['userId'] !== 1) {
