@@ -25,7 +25,7 @@ try{
  $absolute=$dir.'/'.$fileName;$uploadedPath='../assests/images/stock/'.$fileName;
  if(!move_uploaded_file($_FILES['productImage']['tmp_name'],$absolute))throw new Exception('Could not save product image.');
 
- $connect->begin_transaction();
+ if (!$connect->begin_transaction()) throw new Exception('Could not start database transaction.');
  $stmt=$connect->prepare('INSERT INTO product (product_name, barcode, product_image, brand_id, categories_id, quantity, rate, active, status) VALUES (?,?,?,?,?,?,?,?,1)');
  if(!$stmt)throw new Exception('Could not prepare product creation.');
  $qty='0';$rateText=(string)$rate;
@@ -33,6 +33,6 @@ try{
  if(!$stmt->execute()){$stmt->close();throw new Exception('Could not save product.');}
  $productId=$connect->insert_id;$stmt->close();
  if($quantity>0)pos_change_stock($connect,$productId,$quantity,'IN','Initial Stock','product_create',$productId,(int)$_SESSION['userId']);
- $connect->commit();pos_reply(true,'Successfully Added','product_id',$productId);
+ if (!$connect->commit()) throw new Exception('Could not commit database transaction.');pos_reply(true,'Successfully Added','product_id',$productId);
 }catch(Exception $e){$connect->rollback();if($uploadedPath&&is_file(__DIR__.'/'.$uploadedPath))@unlink(__DIR__.'/'.$uploadedPath);error_log('POS createProduct failed: '.$e->getMessage());pos_reply(false,$e->getMessage());}
 ?>
