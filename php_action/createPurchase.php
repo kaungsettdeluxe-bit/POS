@@ -14,7 +14,7 @@ try {
     $paid = pos_header_number('paid'); $due = pos_header_number('dueValue');
     $paymentType = filter_var(isset($_POST['paymentType']) ? $_POST['paymentType'] : null, FILTER_VALIDATE_INT);
     $paymentStatus = filter_var(isset($_POST['paymentStatus']) ? $_POST['paymentStatus'] : null, FILTER_VALIDATE_INT);
-    if (!$paymentType || !$paymentStatus) throw new Exception('Invalid payment details.');
+    if (!in_array($paymentType, array(1, 2, 3), true) || !in_array($paymentStatus, array(1, 2, 3), true)) throw new Exception('Invalid payment details.');
     $lineSum = 0; foreach ($lines as $line) $lineSum += $line['total'];
     if (abs($lineSum - $subTotal) > 0.02 || abs(($paid + $due) - $grandTotal) > 0.02) throw new Exception('Purchase totals are inconsistent.');
 
