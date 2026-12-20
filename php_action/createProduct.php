@@ -13,7 +13,7 @@ try{
  $status=filter_var(isset($_POST['productStatus'])?$_POST['productStatus']:null,FILTER_VALIDATE_INT);
  $quantity=pos_number(isset($_POST['quantity'])?$_POST['quantity']:null,'quantity',0);
  $rate=pos_number(isset($_POST['rate'])?$_POST['rate']:null,'rate',0);
- if($name===''||strlen($name)>255||strlen($barcode)>255||!$brand||!$category||($status!==0&&$status!==1))throw new Exception('Invalid product details.');
+ if($name===''||strlen($name)>255||strlen($barcode)>255||!$brand||!$category||($status!==1&&$status!==2))throw new Exception('Invalid product details.');
  if(!isset($_FILES['productImage'])||$_FILES['productImage']['error']!==UPLOAD_ERR_OK)throw new Exception('A product image is required.');
  if($_FILES['productImage']['size']>5*1024*1024)throw new Exception('Product image must be 5 MB or smaller.');
  $finfo=new finfo(FILEINFO_MIME_TYPE);$mime=$finfo->file($_FILES['productImage']['tmp_name']);
