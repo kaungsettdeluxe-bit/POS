@@ -20,7 +20,7 @@ try {
     $paymentStatus = filter_var(isset($_POST['paymentStatus']) ? $_POST['paymentStatus'] : null, FILTER_VALIDATE_INT);
     $paymentPlace = filter_var(isset($_POST['paymentPlace']) ? $_POST['paymentPlace'] : null, FILTER_VALIDATE_INT);
     $gstn = trim(isset($_POST['gstn']) ? $_POST['gstn'] : '');
-    if (!$paymentType || !$paymentStatus || $paymentPlace === false || strlen($gstn) > 255) throw new Exception('Invalid payment details.');
+    if (!in_array($paymentType, array(1, 2, 3), true) || !in_array($paymentStatus, array(1, 2, 3), true) || !in_array($paymentPlace, array(1, 2), true) || strlen($gstn) > 255) throw new Exception('Invalid payment details.');
     $lineSum = 0;
     foreach ($lines as $line) $lineSum += $line['total'];
     if (abs($lineSum - $subTotal) > 0.02) throw new Exception('Subtotal does not match product lines.');
