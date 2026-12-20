@@ -215,5 +215,24 @@
     })();
 </script>
 
+<script>
+(function () {
+    var token = <?php echo json_encode($_SESSION['csrf_token'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>;
+    if (window.jQuery) {
+        window.jQuery.ajaxSetup({ headers: { 'X-CSRF-Token': token } });
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('form').forEach(function (form) {
+            var method = (form.getAttribute('method') || 'get').toLowerCase();
+            if (method !== 'post' || form.querySelector('input[name="csrf_token"]')) return;
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'csrf_token';
+            input.value = token;
+            form.appendChild(input);
+        });
+    });
+})();
+</script>
 </body>
 </html>	<div class="container">
