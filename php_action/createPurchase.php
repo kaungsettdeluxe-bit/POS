@@ -18,7 +18,7 @@ try {
     $lineSum = 0; foreach ($lines as $line) $lineSum += $line['total'];
     if (abs($lineSum - $subTotal) > 0.02 || abs(($paid + $due) - $grandTotal) > 0.02) throw new Exception('Purchase totals are inconsistent.');
 
-    $connect->begin_transaction();
+    if (!$connect->begin_transaction()) throw new Exception('Could not start database transaction.');
     $stmt = $connect->prepare('INSERT INTO purchase_orders (purchase_date, supplier_id, sub_total, total_amount, discount, grand_total, paid, due, payment_type, payment_status, purchase_status, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)');
     if (!$stmt) throw new Exception('Could not prepare purchase creation.');
     $values = array_map(function($v){ return number_format($v, 2, '.', ''); }, array($subTotal,$totalAmount,$discount,$grandTotal,$paid,$due));
@@ -36,7 +36,7 @@ try {
         if (!$itemStmt->execute()) throw new Exception('Could not save a purchase item.');
     }
     $itemStmt->close();
-    $connect->commit();
+    if (!$connect->commit()) throw new Exception('Could not commit database transaction.');
     pos_reply(true, 'Successfully Added', 'purchase_id', $purchaseId);
 } catch (Exception $e) {
     $connect->rollback();
