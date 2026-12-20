@@ -7,7 +7,7 @@ $amount=isset($_POST['payAmount'])&&is_numeric($_POST['payAmount'])?(float)$_POS
 $paymentType=filter_var(isset($_POST['paymentType'])?$_POST['paymentType']:null,FILTER_VALIDATE_INT);
 if(!$orderId||$amount<=0||$amount>999999999||!in_array($paymentType,array(1,2,3),true)){echo json_encode(array('success'=>false,'messages'=>'Invalid payment details.'));exit;}
 try{
- $connect->begin_transaction();
+ if (!$connect->begin_transaction()) throw new Exception('Could not start database transaction.');
  $stmt=$connect->prepare('SELECT grand_total, paid FROM orders WHERE order_id=? AND order_status=1 FOR UPDATE');
  if(!$stmt)throw new Exception('Could not prepare payment lookup.');
  $stmt->bind_param('i',$orderId);$stmt->execute();$stmt->bind_result($grandRaw,$paidRaw);
@@ -21,6 +21,6 @@ try{
  if(!$update)throw new Exception('Could not prepare payment update.');
  $update->bind_param('ssiii',$paidText,$dueText,$paymentType,$status,$orderId);
  if(!$update->execute()){$update->close();throw new Exception('Could not update payment.');}$update->close();
- $connect->commit();echo json_encode(array('success'=>true,'messages'=>'Successfully Updated'));
+ if (!$connect->commit()) throw new Exception('Could not commit database transaction.');echo json_encode(array('success'=>true,'messages'=>'Successfully Updated'));
 }catch(Exception $e){$connect->rollback();error_log('POS editPayment failed: '.$e->getMessage());echo json_encode(array('success'=>false,'messages'=>$e->getMessage()));}
 ?>
