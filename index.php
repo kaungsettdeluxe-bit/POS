@@ -2,11 +2,9 @@
 require_once 'php_action/db_connect.php';
 
 if (session_status() === PHP_SESSION_NONE) {
-    if (session_status() === PHP_SESSION_NONE) {
-	$secureCookie = !empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off';
-	session_set_cookie_params(array('lifetime' => 0, 'path' => '/', 'secure' => $secureCookie, 'httponly' => true, 'samesite' => 'Lax'));
-	session_start();
-}
+    $secureCookie = !empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off';
+    session_set_cookie_params(array('lifetime' => 0, 'path' => '/', 'secure' => $secureCookie, 'httponly' => true, 'samesite' => 'Lax'));
+    session_start();
 }
 if (!empty($_SESSION['userId'])) {
     header('Location: ' . $store_url . 'dashboard.php', true, 303);
@@ -59,8 +57,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $upgrade->bind_param('si', $newHash, $user['user_id']);
                         $upgrade->execute();
                         $upgrade->close();
-                        $authenticated = true;
                     }
+                    $authenticated = true;
                 }
             }
 
