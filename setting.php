@@ -1,10 +1,15 @@
 <?php require_once 'includes/header.php'; ?>
 
 <?php 
-$user_id = $_SESSION['userId'];
-$sql = "SELECT * FROM users WHERE user_id = {$user_id}";
-$query = $connect->query($sql);
-$result = $query->fetch_assoc();
+$user_id = (int) $_SESSION['userId'];
+$stmt = $connect->prepare('SELECT user_id, username, email FROM users WHERE user_id = ? LIMIT 1');
+if (!$stmt) { http_response_code(500); exit('Could not load account settings.'); }
+$stmt->bind_param('i', $user_id);
+$stmt->execute();
+$query = $stmt->get_result();
+$result = $query ? $query->fetch_assoc() : null;
+$stmt->close();
+if (!$result) { http_response_code(404); exit('Account not found.'); }
 
 $connect->close();
 ?>
