@@ -1,19 +1,11 @@
-<?php 	
-
-require_once 'core.php';
-
-$purchaseId = $_POST['purchaseId'];
-
-$valid = array('purchase' => array(), 'purchase_item' => array());
-
-$sql = "SELECT purchase_orders.purchase_id, purchase_orders.purchase_date, purchase_orders.supplier_id, purchase_orders.sub_total, purchase_orders.total_amount, purchase_orders.discount, purchase_orders.grand_total, purchase_orders.paid, purchase_orders.due, purchase_orders.payment_type, purchase_orders.payment_status FROM purchase_orders 	
-	WHERE purchase_orders.purchase_id = {$purchaseId}";
-
-$result = $connect->query($sql);
-$data = $result->fetch_row();
-$valid['purchase'] = $data;
-
-
-$connect->close();
-
+<?php
+require_once __DIR__ . '/core.php';
+header('Content-Type: application/json; charset=utf-8');
+$id=filter_var(isset($_POST['purchaseId'])?$_POST['purchaseId']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1)));
+$valid=array('purchase'=>array(),'purchase_item'=>array());
+if($id){
+ $stmt=$connect->prepare('SELECT purchase_id,purchase_date,supplier_id,sub_total,total_amount,discount,grand_total,paid,due,payment_type,payment_status FROM purchase_orders WHERE purchase_id=? AND purchase_status=1');
+ if($stmt){$stmt->bind_param('i',$id);$stmt->execute();$stmt->bind_result($purchaseId,$purchaseDate,$supplierId,$subTotal,$totalAmount,$discount,$grandTotal,$paid,$due,$paymentType,$paymentStatus);if($stmt->fetch())$valid['purchase']=array($purchaseId,$purchaseDate,$supplierId,$subTotal,$totalAmount,$discount,$grandTotal,$paid,$due,$paymentType,$paymentStatus);$stmt->close();}
+}
 echo json_encode($valid);
+?>
