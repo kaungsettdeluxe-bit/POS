@@ -139,7 +139,7 @@ if($_GET['o'] == 'add') {
 			  							$productData = $connect->query($productSql);
 
 			  							while($row = $productData->fetch_array()) {									 		
-			  								echo "<option value='".$row['product_id']."' id='changeProduct".$row['product_id']."'>".$row['product_name']."</option>";
+			  								echo "<option value='".(int)$row['product_id']."' id='changeProduct".(int)$row['product_id']."'>".htmlspecialchars((string)$row['product_name'], ENT_QUOTES, 'UTF-8')."</option>";
 										 	} // /while 
 
 			  						?>
@@ -303,31 +303,35 @@ if($_GET['o'] == 'add') {
 
   		<form class="form-horizontal" method="POST" action="php_action/editOrder.php" id="editOrderForm">
 
-  			<?php $orderId = $_GET['i'];
-
-  			$sql = "SELECT orders.order_id, orders.order_date, orders.client_name, orders.client_contact, orders.sub_total, orders.vat, orders.total_amount, orders.discount, orders.grand_total, orders.paid, orders.due, orders.payment_type, orders.payment_status,orders.payment_place,orders.gstn FROM orders 	
-					WHERE orders.order_id = {$orderId}";
-
-				$result = $connect->query($sql);
-				$data = $result->fetch_row();
-  			?>
+  			<?php
+            $orderId = filter_var(isset($_GET['i']) ? $_GET['i'] : null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
+            if (!$orderId) { http_response_code(400); exit('Invalid order ID.'); }
+            $stmt = $connect->prepare('SELECT order_id, order_date, client_name, client_contact, sub_total, vat, total_amount, discount, grand_total, paid, due, payment_type, payment_status, payment_place, gstn FROM orders WHERE order_id = ? AND order_status = 1');
+            if (!$stmt) { http_response_code(500); exit('Could not load order.'); }
+            $stmt->bind_param('i', $orderId);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            $data = $result ? $result->fetch_row() : null;
+            $stmt->close();
+            if (!$data) { http_response_code(404); exit('Order not found.'); }
+            ?>
 
 			  <div class="form-group">
 			    <label for="orderDate" class="col-sm-2 control-label">Order Date</label>
 			    <div class="col-sm-10">
-			      <input type="text" class="form-control" id="orderDate" name="orderDate" autocomplete="off" value="<?php echo $data[1] ?>" />
+			      <input type="text" class="form-control" id="orderDate" name="orderDate" autocomplete="off" value="<?php echo htmlspecialchars((string) $data[1], ENT_QUOTES, 'UTF-8'); ?>" />
 			    </div>
 			  </div> <!--/form-group-->
 			  <div class="form-group">
 			    <label for="clientName" class="col-sm-2 control-label">Client Name</label>
 			    <div class="col-sm-10">
-			      <input type="text" class="form-control" id="clientName" name="clientName" placeholder="Client Name" autocomplete="off" value="<?php echo $data[2] ?>" />
+			      <input type="text" class="form-control" id="clientName" name="clientName" placeholder="Client Name" autocomplete="off" value="<?php echo htmlspecialchars((string) $data[2], ENT_QUOTES, 'UTF-8'); ?>" />
 			    </div>
 			  </div> <!--/form-group-->
 			  <div class="form-group">
 			    <label for="clientContact" class="col-sm-2 control-label">Client Contact</label>
 			    <div class="col-sm-10">
-			      <input type="text" class="form-control" id="clientContact" name="clientContact" placeholder="Contact Number" autocomplete="off" value="<?php echo $data[3] ?>" />
+			      <input type="text" class="form-control" id="clientContact" name="clientContact" placeholder="Contact Number" autocomplete="off" value="<?php echo htmlspecialchars((string) $data[3], ENT_QUOTES, 'UTF-8'); ?>" />
 			    </div>
 			  </div> <!--/form-group-->			  
 
@@ -345,8 +349,11 @@ if($_GET['o'] == 'add') {
 			  	<tbody>
 			  		<?php
 
-			  		$orderItemSql = "SELECT order_item.order_item_id, order_item.order_id, order_item.product_id, order_item.quantity, order_item.rate, order_item.total FROM order_item WHERE order_item.order_id = {$orderId}";
-						$orderItemResult = $connect->query($orderItemSql);
+			  		$orderItemStmt = $connect->prepare('SELECT order_item_id, order_id, product_id, quantity, rate, total FROM order_item WHERE order_id = ? AND order_item_status = 1');
+                        if (!$orderItemStmt) { http_response_code(500); exit('Could not load order items.'); }
+                        $orderItemStmt->bind_param('i', $orderId);
+                        $orderItemStmt->execute();
+                        $orderItemResult = $orderItemStmt->get_result();
 						// $orderItemData = $orderItemResult->fetch_all();						
 						
 						// print_r($orderItemData);
@@ -381,8 +388,8 @@ if($_GET['o'] == 'add') {
 			  					</div>
 			  				</td>
 			  				<td style="padding-left:20px;">			  					
-			  					<input type="text" name="rate[]" id="rate<?php echo $x; ?>" autocomplete="off" disabled="true" class="form-control" value="<?php echo $orderItemData['rate']; ?>" />			  					
-			  					<input type="hidden" name="rateValue[]" id="rateValue<?php echo $x; ?>" autocomplete="off" class="form-control" value="<?php echo $orderItemData['rate']; ?>" />			  					
+			  					<input type="text" name="rate[]" id="rate<?php echo $x; ?>" autocomplete="off" disabled="true" class="form-control" value="<?php echo htmlspecialchars((string) $orderItemData['rate'], ENT_QUOTES, 'UTF-8'); ?>" />			  					
+			  					<input type="hidden" name="rateValue[]" id="rateValue<?php echo $x; ?>" autocomplete="off" class="form-control" value="<?php echo htmlspecialchars((string) $orderItemData['rate'], ENT_QUOTES, 'UTF-8'); ?>" />			  					
 			  				</td>
 							<td style="padding-left:20px;">
 			  					<div class="form-group">
@@ -408,12 +415,12 @@ if($_GET['o'] == 'add') {
 			  				</td>
 			  				<td style="padding-left:20px;">
 			  					<div class="form-group">
-			  					<input type="number" name="quantity[]" id="quantity<?php echo $x; ?>" onkeyup="getTotal(<?php echo $x ?>)" autocomplete="off" class="form-control" min="1" value="<?php echo $orderItemData['quantity']; ?>" />
+			  					<input type="number" name="quantity[]" id="quantity<?php echo $x; ?>" onkeyup="getTotal(<?php echo $x ?>)" autocomplete="off" class="form-control" min="1" value="<?php echo htmlspecialchars((string) $orderItemData['quantity'], ENT_QUOTES, 'UTF-8'); ?>" />
 			  					</div>
 			  				</td>
 			  				<td style="padding-left:20px;">			  					
-			  					<input type="text" name="total[]" id="total<?php echo $x; ?>" autocomplete="off" class="form-control" disabled="true" value="<?php echo $orderItemData['total']; ?>"/>			  					
-			  					<input type="hidden" name="totalValue[]" id="totalValue<?php echo $x; ?>" autocomplete="off" class="form-control" value="<?php echo $orderItemData['total']; ?>"/>			  					
+			  					<input type="text" name="total[]" id="total<?php echo $x; ?>" autocomplete="off" class="form-control" disabled="true" value="<?php echo htmlspecialchars((string) $orderItemData['total'], ENT_QUOTES, 'UTF-8'); ?>"/>			  					
+			  					<input type="hidden" name="totalValue[]" id="totalValue<?php echo $x; ?>" autocomplete="off" class="form-control" value="<?php echo htmlspecialchars((string) $orderItemData['total'], ENT_QUOTES, 'UTF-8'); ?>"/>			  					
 			  				</td>
 			  				<td>
 
@@ -432,42 +439,42 @@ if($_GET['o'] == 'add') {
 			  	<div class="form-group">
 				    <label for="subTotal" class="col-sm-3 control-label">Sub Amount</label>
 				    <div class="col-sm-9">
-				      <input type="text" class="form-control" id="subTotal" name="subTotal" disabled="true" value="<?php echo $data[4] ?>" />
-				      <input type="hidden" class="form-control" id="subTotalValue" name="subTotalValue" value="<?php echo $data[4] ?>" />
+				      <input type="text" class="form-control" id="subTotal" name="subTotal" disabled="true" value="<?php echo htmlspecialchars((string) $data[4], ENT_QUOTES, 'UTF-8'); ?>" />
+				      <input type="hidden" class="form-control" id="subTotalValue" name="subTotalValue" value="<?php echo htmlspecialchars((string) $data[4], ENT_QUOTES, 'UTF-8'); ?>" />
 				    </div>
 				  </div> <!--/form-group-->			  
 				  			  
 				  <div class="form-group">
 				    <label for="totalAmount" class="col-sm-3 control-label">Total Amount</label>
 				    <div class="col-sm-9">
-				      <input type="text" class="form-control" id="totalAmount" name="totalAmount" disabled="true" value="<?php echo $data[6] ?>" />
-				      <input type="hidden" class="form-control" id="totalAmountValue" name="totalAmountValue" value="<?php echo $data[6] ?>"  />
+				      <input type="text" class="form-control" id="totalAmount" name="totalAmount" disabled="true" value="<?php echo htmlspecialchars((string) $data[6], ENT_QUOTES, 'UTF-8'); ?>" />
+				      <input type="hidden" class="form-control" id="totalAmountValue" name="totalAmountValue" value="<?php echo htmlspecialchars((string) $data[6], ENT_QUOTES, 'UTF-8'); ?>"  />
 				    </div>
 				  </div> <!--/form-group-->			  
 				  <div class="form-group">
 				    <label for="discount" class="col-sm-3 control-label">Discount</label>
 				    <div class="col-sm-9">
-				      <input type="text" class="form-control" id="discount" name="discount" onkeyup="discountFunc()" autocomplete="off" value="<?php echo $data[7] ?>" />
+				      <input type="text" class="form-control" id="discount" name="discount" onkeyup="discountFunc()" autocomplete="off" value="<?php echo htmlspecialchars((string) $data[7], ENT_QUOTES, 'UTF-8'); ?>" />
 				    </div>
 				  </div> <!--/form-group-->	
 				  <div class="form-group">
 				    <label for="grandTotal" class="col-sm-3 control-label">Grand Total</label>
 				    <div class="col-sm-9">
-				      <input type="text" class="form-control" id="grandTotal" name="grandTotal" disabled="true" value="<?php echo $data[8] ?>"  />
-				      <input type="hidden" class="form-control" id="grandTotalValue" name="grandTotalValue" value="<?php echo $data[8] ?>"  />
+				      <input type="text" class="form-control" id="grandTotal" name="grandTotal" disabled="true" value="<?php echo htmlspecialchars((string) $data[8], ENT_QUOTES, 'UTF-8'); ?>"  />
+				      <input type="hidden" class="form-control" id="grandTotalValue" name="grandTotalValue" value="<?php echo htmlspecialchars((string) $data[8], ENT_QUOTES, 'UTF-8'); ?>"  />
 				    </div>
 				  </div> <!--/form-group-->	
 				  <div class="form-group">
 				    <label for="vat" class="col-sm-3 control-label gst"><?php if($data[13] == 2) {echo "IGST 18%";} else echo "GST 18%"; ?></label>
 				    <div class="col-sm-9">
-				      <input type="text" class="form-control" id="vat" name="vat" disabled="true" value="<?php echo $data[5] ?>"  />
-				      <input type="hidden" class="form-control" id="vatValue" name="vatValue" value="<?php echo $data[5] ?>"  />
+				      <input type="text" class="form-control" id="vat" name="vat" disabled="true" value="<?php echo htmlspecialchars((string) $data[5], ENT_QUOTES, 'UTF-8'); ?>"  />
+				      <input type="hidden" class="form-control" id="vatValue" name="vatValue" value="<?php echo htmlspecialchars((string) $data[5], ENT_QUOTES, 'UTF-8'); ?>"  />
 				    </div>
 				  </div> 
 				  <div class="form-group">
 				    <label for="gstn" class="col-sm-3 control-label gst">G.S.T.IN</label>
 				    <div class="col-sm-9">
-				      <input type="text" class="form-control" id="gstn" name="gstn" value="<?php echo $data[14] ?>"  />
+				      <input type="text" class="form-control" id="gstn" name="gstn" value="<?php echo htmlspecialchars((string) $data[14], ENT_QUOTES, 'UTF-8'); ?>"  />
 				    </div>
 				  </div><!--/form-group-->		  		  
 			  </div> <!--/col-md-6-->
@@ -476,14 +483,14 @@ if($_GET['o'] == 'add') {
 			  	<div class="form-group">
 				    <label for="paid" class="col-sm-3 control-label">Paid Amount</label>
 				    <div class="col-sm-9">
-				      <input type="text" class="form-control" id="paid" name="paid" autocomplete="off" onkeyup="paidAmount()" value="<?php echo $data[9] ?>"  />
+				      <input type="text" class="form-control" id="paid" name="paid" autocomplete="off" onkeyup="paidAmount()" value="<?php echo htmlspecialchars((string) $data[9], ENT_QUOTES, 'UTF-8'); ?>"  />
 				    </div>
 				  </div> <!--/form-group-->			  
 				  <div class="form-group">
 				    <label for="due" class="col-sm-3 control-label">Due Amount</label>
 				    <div class="col-sm-9">
-				      <input type="text" class="form-control" id="due" name="due" disabled="true" value="<?php echo $data[10] ?>"  />
-				      <input type="hidden" class="form-control" id="dueValue" name="dueValue" value="<?php echo $data[10] ?>"  />
+				      <input type="text" class="form-control" id="due" name="due" disabled="true" value="<?php echo htmlspecialchars((string) $data[10], ENT_QUOTES, 'UTF-8'); ?>"  />
+				      <input type="hidden" class="form-control" id="dueValue" name="dueValue" value="<?php echo htmlspecialchars((string) $data[10], ENT_QUOTES, 'UTF-8'); ?>"  />
 				    </div>
 				  </div> <!--/form-group-->		
 				  <div class="form-group">
@@ -541,7 +548,7 @@ if($_GET['o'] == 'add') {
 			    <div class="col-sm-offset-2 col-sm-10">
 			    <button type="button" class="btn btn-default" onclick="addRow()" id="addRowBtn" data-loading-text="Loading..."> <i class="glyphicon glyphicon-plus-sign"></i> Add Row </button>
 
-			    <input type="hidden" name="orderId" id="orderId" value="<?php echo $_GET['i']; ?>" />
+			    <input type="hidden" name="orderId" id="orderId" value="<?php echo (int) $orderId; ?>" />
 
 			    <button type="submit" id="editOrderBtn" data-loading-text="Loading..." class="btn btn-success"><i class="glyphicon glyphicon-ok-sign"></i> Save Changes</button>
 			      
