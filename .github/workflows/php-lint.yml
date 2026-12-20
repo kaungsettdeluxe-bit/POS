@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           mapfile -t files < <(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- '*.php')
-          if (('${#files[@]}' == 0)); then
+          if [[ ${#files[@]} -eq 0 ]]; then
             echo "No changed PHP files to lint."
             exit 0
           fi
