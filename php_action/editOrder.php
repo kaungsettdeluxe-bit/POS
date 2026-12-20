@@ -22,7 +22,7 @@ try {
     $lineSum = 0; foreach ($lines as $line) $lineSum += $line['total'];
     if (abs($lineSum - $subTotal) > 0.02 || abs(($paid + $due) - $grandTotal) > 0.02) throw new Exception('Order totals are inconsistent.');
 
-    $connect->begin_transaction();
+    if (!$connect->begin_transaction()) throw new Exception('Could not start database transaction.');
     $lock = $connect->prepare('SELECT order_status FROM orders WHERE order_id = ? FOR UPDATE');
     if (!$lock) throw new Exception('Could not prepare order lookup.');
     $lock->bind_param('i', $orderId);
@@ -64,7 +64,7 @@ try {
         if (!$itemStmt->execute()) throw new Exception('Could not save replacement order item.');
     }
     $itemStmt->close();
-    $connect->commit();
+    if (!$connect->commit()) throw new Exception('Could not commit database transaction.');
     pos_reply(true, 'Successfully Updated');
 } catch (Exception $e) {
     $connect->rollback();
