@@ -3,7 +3,7 @@ require_once __DIR__ . '/core.php';
 pos_require_admin();
 header('Content-Type: application/json; charset=utf-8');
 if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);echo json_encode(array('success'=>false,'messages'=>'POST required.'));exit;}
-$userId=filter_var(isset($_POST['userid'])?$_POST['userid']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1}));
+$userId=filter_var(isset($_POST['userid'])?$_POST['userid']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1)));
 $username=trim(isset($_POST['edituserName'])?$_POST['edituserName']:'');
 $password=isset($_POST['editPassword'])?$_POST['editPassword']:'';
 if(!$userId||$username===''||strlen($username)>255){echo json_encode(array('success'=>false,'messages'=>'Invalid user details.'));exit;}
