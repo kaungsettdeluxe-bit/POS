@@ -6,7 +6,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); echo json_
 $userName=trim(isset($_POST['userName'])?$_POST['userName']:'');
 $password=isset($_POST['upassword'])?$_POST['upassword']:'';
 $email=trim(isset($_POST['uemail'])?$_POST['uemail']:'');
-if($userName===''||strlen($userName)>255||strlen($password)<10||strlen($password)>4096||!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>255){
+if($userName===''||strlen($userName)>255||strlen($password)<10||strlen($password)>72||($email!==''&&(!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>255))){
  echo json_encode(array('success'=>false,'messages'=>'Enter a valid username, email and password of at least 10 characters.'));exit;
 }
 $hash=password_hash($password,PASSWORD_DEFAULT);
