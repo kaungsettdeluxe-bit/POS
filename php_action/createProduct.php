@@ -27,7 +27,7 @@ try{
  $connect->begin_transaction();
  $stmt=$connect->prepare('INSERT INTO product (product_name, barcode, product_image, brand_id, categories_id, quantity, rate, active, status) VALUES (?,?,?,?,?,?,?,?,1)');
  if(!$stmt)throw new Exception('Could not prepare product creation.');
- $qty=(string)$quantity;$rateText=(string)$rate;
+ $qty='0';$rateText=(string)$rate;
  $stmt->bind_param('sssiissi',$name,$barcode,$uploadedPath,$brand,$category,$qty,$rateText,$status);
  if(!$stmt->execute()){$stmt->close();throw new Exception('Could not save product.');}
  $productId=$connect->insert_id;$stmt->close();
