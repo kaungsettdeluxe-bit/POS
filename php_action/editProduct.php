@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/core.php';
+pos_require_admin();
 require_once __DIR__ . '/inventory_helpers.php';
 header('Content-Type: application/json; charset=utf-8');
 if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);pos_reply(false,'POST required.');exit;}
