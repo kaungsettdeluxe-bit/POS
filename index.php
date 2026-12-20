@@ -6,6 +6,9 @@ if (session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params(array('lifetime' => 0, 'path' => '/', 'secure' => $secureCookie, 'httponly' => true, 'samesite' => 'Lax'));
     session_start();
 }
+if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 if (!empty($_SESSION['userId'])) {
     header('Location: ' . $store_url . 'dashboard.php', true, 303);
     exit;
@@ -13,6 +16,10 @@ if (!empty($_SESSION['userId'])) {
 
 $errors = array();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $postedToken = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : '';
+    if ($postedToken === '' || !hash_equals($_SESSION['csrf_token'], $postedToken)) {
+        $errors[] = 'Your sign-in form expired. Refresh the page and try again.';
+    }
     $username = trim(isset($_POST['username']) ? $_POST['username'] : '');
     $plainPassword = isset($_POST['password']) ? $_POST['password'] : '';
 
@@ -64,6 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($authenticated) {
                 session_regenerate_id(true);
+                $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
                 $_SESSION['userId'] = (int) $user['user_id'];
                 header('Location: ' . $store_url . 'dashboard.php', true, 303);
                 exit;
@@ -133,6 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					</div>
 
 					<form action="<?php echo htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES, 'UTF-8'); ?>" method="post" id="loginForm">
+                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
 						<div class="form-group login-field">
 							<label for="username">Username</label>
 							<div class="login-input-wrap">
