@@ -1,79 +1,54 @@
-<?php 	
-//ALTER TABLE `orders` ADD `payment_place` INT NOT NULL AFTER `payment_status`;
-//TER TABLE `orders` ADD `gstn` VARCHAR(255) NOT NULL AFTER `payment_place`;
-require_once 'core.php';
+<?php
+require_once __DIR__ . '/core.php';
+require_once __DIR__ . '/inventory_helpers.php';
 
-$valid['success'] = array('success' => false, 'messages' => array(), 'order_id' => '');
-// print_r($valid);
-if($_POST) {	
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') { pos_reply(false, 'POST required.'); exit; }
+try {
+    $orderDate = pos_date(isset($_POST['orderDate']) ? $_POST['orderDate'] : '', 'order date');
+    $clientName = trim(isset($_POST['clientName']) ? $_POST['clientName'] : '');
+    $clientContact = trim(isset($_POST['clientContact']) ? $_POST['clientContact'] : '');
+    if ($clientName === '' || strlen($clientName) > 255 || strlen($clientContact) > 255) throw new Exception('Invalid customer details.');
+    $lines = pos_lines_from_post();
+    $subTotal = pos_header_number('subTotalValue');
+    $vat = pos_header_number('vatValue');
+    $totalAmount = pos_header_number('totalAmountValue');
+    $discount = pos_header_number('discount');
+    $grandTotal = pos_header_number('grandTotalValue');
+    $paid = pos_header_number('paid');
+    $due = pos_header_number('dueValue');
+    $paymentType = filter_var(isset($_POST['paymentType']) ? $_POST['paymentType'] : null, FILTER_VALIDATE_INT);
+    $paymentStatus = filter_var(isset($_POST['paymentStatus']) ? $_POST['paymentStatus'] : null, FILTER_VALIDATE_INT);
+    $paymentPlace = filter_var(isset($_POST['paymentPlace']) ? $_POST['paymentPlace'] : null, FILTER_VALIDATE_INT);
+    $gstn = trim(isset($_POST['gstn']) ? $_POST['gstn'] : '');
+    if (!$paymentType || !$paymentStatus || $paymentPlace === false || strlen($gstn) > 255) throw new Exception('Invalid payment details.');
+    $lineSum = 0;
+    foreach ($lines as $line) $lineSum += $line['total'];
+    if (abs($lineSum - $subTotal) > 0.02) throw new Exception('Subtotal does not match product lines.');
+    if (abs(($paid + $due) - $grandTotal) > 0.02) throw new Exception('Paid and due amounts do not match the grand total.');
 
-	$orderDate 						= date('Y-m-d', strtotime($_POST['orderDate']));	
-  $clientName 					= $_POST['clientName'];
-  $clientContact 				= $_POST['clientContact'];
-  $subTotalValue 				= $_POST['subTotalValue'];
-  $vatValue 						=	$_POST['vatValue'];
-  $totalAmountValue     = $_POST['totalAmountValue'];
-  $discount 						= $_POST['discount'];
-  $grandTotalValue 			= $_POST['grandTotalValue'];
-  $paid 									= $_POST['paid'];
-  $dueValue 						= $_POST['dueValue'];
-  $paymentType 					= $_POST['paymentType'];
-  $paymentStatus 				= $_POST['paymentStatus'];
-  $paymentPlace 				= $_POST['paymentPlace'];
-  $gstn 								= $_POST['gstn'];
-  $userid 							= $_SESSION['userId'];
+    $connect->begin_transaction();
+    $stmt = $connect->prepare('INSERT INTO orders (order_date, client_name, client_contact, sub_total, vat, total_amount, discount, grand_total, paid, due, payment_type, payment_status, payment_place, gstn, order_status, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)');
+    if (!$stmt) throw new Exception('Could not prepare order creation.');
+    $values = array_map(function($v){ return number_format($v, 2, '.', ''); }, array($subTotal,$vat,$totalAmount,$discount,$grandTotal,$paid,$due));
+    $stmt->bind_param('ssssssssssiiisi', $orderDate, $clientName, $clientContact, $values[0], $values[1], $values[2], $values[3], $values[4], $values[5], $values[6], $paymentType, $paymentStatus, $paymentPlace, $gstn, $_SESSION['userId']);
+    if (!$stmt->execute()) { $stmt->close(); throw new Exception('Could not save order.'); }
+    $orderId = $connect->insert_id;
+    $stmt->close();
 
-					
-	$sql = "INSERT INTO orders (order_date, client_name, client_contact, sub_total, vat, total_amount, discount, grand_total, paid, due, payment_type, payment_status,payment_place, gstn,order_status,user_id) VALUES ('$orderDate', '$clientName', '$clientContact', '$subTotalValue', '$vatValue', '$totalAmountValue', '$discount', '$grandTotalValue', '$paid', '$dueValue', $paymentType, $paymentStatus,$paymentPlace,$gstn, 1,$userid)";
-	
-	$order_id;
-	$orderStatus = false;
-	if($connect->query($sql) === true) {
-		$order_id = $connect->insert_id;
-		$valid['order_id'] = $order_id;	
-
-		$orderStatus = true;
-	}
-
-		
-	// echo $_POST['productName'];
-	$orderItemStatus = false;
-
-	for($x = 0; $x < count($_POST['productName']); $x++) {			
-		$updateProductQuantitySql = "SELECT product.quantity FROM product WHERE product.product_id = ".$_POST['productName'][$x]."";
-		$updateProductQuantityData = $connect->query($updateProductQuantitySql);
-		
-		
-		while ($updateProductQuantityResult = $updateProductQuantityData->fetch_row()) {
-			$previousQty = $updateProductQuantityResult[0];
-			$updateQuantity[$x] = $previousQty - $_POST['quantity'][$x];							
-				// update product table
-				$updateProductTable = "UPDATE product SET quantity = '".$updateQuantity[$x]."' WHERE product_id = ".$_POST['productName'][$x]."";
-				$connect->query($updateProductTable);
-
-				// add into order_item
-				$orderItemSql = "INSERT INTO order_item (order_id, product_id, quantity, rate, total, order_item_status) 
-				VALUES ('$order_id', '".$_POST['productName'][$x]."', '".$_POST['quantity'][$x]."', '".$_POST['rateValue'][$x]."', '".$_POST['totalValue'][$x]."', 1)";
-
-				$connect->query($orderItemSql);		
-
-				// Log stock movement: order stock-out
-				$movementSql = "INSERT INTO stock_movement (product_id, movement_type, quantity, previous_quantity, new_quantity, reason, reference_type, reference_id, user_id)
-					VALUES ('".$_POST['productName'][$x]."', 'OUT', '".$_POST['quantity'][$x]."', '$previousQty', '".$updateQuantity[$x]."', 'Order #$order_id', 'order', '$order_id', '$userid')";
-				$connect->query($movementSql);
-
-				if($x == count($_POST['productName'])) {
-					$orderItemStatus = true;
-				}		
-		} // while	
-	} // /for quantity
-
-	$valid['success'] = true;
-	$valid['messages'] = "Successfully Added";		
-	
-	$connect->close();
-
-	echo json_encode($valid);
- 
-} // /if $_POST
-// echo json_encode($valid);
+    $itemStmt = $connect->prepare('INSERT INTO order_item (order_id, product_id, quantity, rate, total, order_item_status) VALUES (?, ?, ?, ?, ?, 1)');
+    if (!$itemStmt) throw new Exception('Could not prepare order items.');
+    foreach ($lines as $line) {
+        pos_change_stock($connect, $line['product_id'], -$line['quantity'], 'OUT', 'Order #' . $orderId, 'order', $orderId, (int)$_SESSION['userId']);
+        $qty = (string)$line['quantity']; $rate = (string)$line['rate']; $total = (string)$line['total'];
+        $itemStmt->bind_param('iisss', $orderId, $line['product_id'], $qty, $rate, $total);
+        if (!$itemStmt->execute()) throw new Exception('Could not save an order item.');
+    }
+    $itemStmt->close();
+    $connect->commit();
+    pos_reply(true, 'Successfully Added', 'order_id', $orderId);
+} catch (Exception $e) {
+    $connect->rollback();
+    error_log('POS createOrder failed: ' . $e->getMessage());
+    pos_reply(false, $e->getMessage());
+}
+?>
