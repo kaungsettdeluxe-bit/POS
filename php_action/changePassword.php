@@ -6,7 +6,7 @@ $current=isset($_POST['password'])?$_POST['password']:'';
 $new=isset($_POST['npassword'])?$_POST['npassword']:'';
 $confirm=isset($_POST['cpassword'])?$_POST['cpassword']:'';
 $userId=(int)$_SESSION['userId'];
-if(strlen($new)<10||strlen($new)>4096){echo json_encode(array('success'=>false,'messages'=>'New password must contain at least 10 characters.'));exit;}
+if(strlen($new)<10||strlen($new)>72){echo json_encode(array('success'=>false,'messages'=>'New password must contain between 10 and 72 characters.'));exit;}
 if(!hash_equals($new,$confirm)){echo json_encode(array('success'=>false,'messages'=>'New password confirmation does not match.'));exit;}
 $stmt=$connect->prepare('SELECT password FROM users WHERE user_id=? LIMIT 1');
 if(!$stmt){echo json_encode(array('success'=>false,'messages'=>'Could not verify current password.'));exit;}
