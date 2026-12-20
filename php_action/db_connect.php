@@ -1,16 +1,9 @@
 <?php
-// Configure these values in the web server environment. Do not commit credentials.
-$localhost = getenv('POS_DB_HOST') ?: 'localhost';
-$username = getenv('POS_DB_USER');
-$password = getenv('POS_DB_PASSWORD');
-$dbname = getenv('POS_DB_NAME');
-$store_url = rtrim(getenv('POS_STORE_URL') ?: 'https://pos.fr-host.fr/', '/') . '/';
-
-if ($username === false || $username === '' || $password === false || $dbname === false || $dbname === '') {
-    error_log('POS database configuration is incomplete.');
-    http_response_code(500);
-    exit('The application is not configured. Please contact the administrator.');
-}
+$localhost = "localhost";
+$username = "thebertg_admin";
+$password = "thebertg_admin";
+$dbname = "thebertg_pos";
+$store_url = "https://pos.fr-host.fr/";
 
 mysqli_report(MYSQLI_REPORT_OFF);
 $connect = new mysqli($localhost, $username, $password, $dbname);
