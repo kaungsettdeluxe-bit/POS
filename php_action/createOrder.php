@@ -26,7 +26,7 @@ try {
     if (abs($lineSum - $subTotal) > 0.02) throw new Exception('Subtotal does not match product lines.');
     if (abs(($paid + $due) - $grandTotal) > 0.02) throw new Exception('Paid and due amounts do not match the grand total.');
 
-    $connect->begin_transaction();
+    if (!$connect->begin_transaction()) throw new Exception('Could not start database transaction.');
     $stmt = $connect->prepare('INSERT INTO orders (order_date, client_name, client_contact, sub_total, vat, total_amount, discount, grand_total, paid, due, payment_type, payment_status, payment_place, gstn, order_status, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)');
     if (!$stmt) throw new Exception('Could not prepare order creation.');
     $values = array_map(function($v){ return number_format($v, 2, '.', ''); }, array($subTotal,$vat,$totalAmount,$discount,$grandTotal,$paid,$due));
@@ -44,7 +44,7 @@ try {
         if (!$itemStmt->execute()) throw new Exception('Could not save an order item.');
     }
     $itemStmt->close();
-    $connect->commit();
+    if (!$connect->commit()) throw new Exception('Could not commit database transaction.');
     pos_reply(true, 'Successfully Added', 'order_id', $orderId);
 } catch (Exception $e) {
     $connect->rollback();
