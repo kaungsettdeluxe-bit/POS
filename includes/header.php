@@ -89,21 +89,6 @@
 </head>
 <body>
 
-<?php
-// Ensure session is active and admin user is simulated for full navigation demo.
-// This makes all admin links visible, demonstrating full mobile collapsible menu.
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-// For demonstration purposes, if no userId is set, set as admin (userId = 1)
-// so that Brand, Category, Product, Report, Import Brand, etc. are all visible.
-if (!isset($_SESSION['userId'])) {
-    $_SESSION['userId'] = 1;   // Admin role shows complete menu
-}
-// If userId is set but not 1, but for demo we want to showcase full nav, we keep as is.
-// The conditionals below will render accordingly.
-?>
-
 <!-- ========== RESPONSIVE NAVBAR: COLLAPSIBLE ON MOBILE ========== -->
 <nav class="navbar navbar-default navbar-static-top">
     <div class="container">
