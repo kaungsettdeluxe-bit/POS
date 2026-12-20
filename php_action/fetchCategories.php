@@ -35,7 +35,7 @@ if($result->num_rows > 0) {
 	</div>';
 
  	$output['data'][] = array( 		
- 		$row[1], 		
+ 		htmlspecialchars((string)$row[1], ENT_QUOTES, 'UTF-8'), 		
  		$activeCategories,
  		$button 		
  		); 	
