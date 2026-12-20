@@ -2,7 +2,7 @@
 require_once __DIR__ . '/core.php';
 header('Content-Type: application/json; charset=utf-8');
 if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);echo json_encode(array('success'=>false,'messages'=>'POST required.'));exit;}
-$orderId=filter_var(isset($_POST['orderId'])?$_POST['orderId']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1}));
+$orderId=filter_var(isset($_POST['orderId'])?$_POST['orderId']:null,FILTER_VALIDATE_INT,array('options'=>array('min_range'=>1)));
 $amount=isset($_POST['payAmount'])&&is_numeric($_POST['payAmount'])?(float)$_POST['payAmount']:-1;
 $paymentType=filter_var(isset($_POST['paymentType'])?$_POST['paymentType']:null,FILTER_VALIDATE_INT);
 if(!$orderId||$amount<=0||$amount>999999999||!in_array($paymentType,array(1,2,3),true)){echo json_encode(array('success'=>false,'messages'=>'Invalid payment details.'));exit;}
