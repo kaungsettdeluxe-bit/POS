@@ -1,15 +1,12 @@
-<?php 
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-session_start();
+require_once __DIR__ . '/db_connect.php';
 
-require_once 'db_connect.php';
-
-// echo $_SESSION['userId'];
-
-if(!$_SESSION['userId']) {
-	header('location:'.$store_url);	
-} 
-
-
-
+if (empty($_SESSION['userId'])) {
+    header('Location: ' . $store_url, true, 303);
+    exit;
+}
 ?>
