@@ -53,9 +53,9 @@ if($result->num_rows > 0) {
  		// order date
  		$row[1],
  		// client name
- 		$row[2], 
+ 		htmlspecialchars((string)$row[2], ENT_QUOTES, 'UTF-8'), 
  		// client contact
- 		$row[3], 		 	
+ 		htmlspecialchars((string)$row[3], ENT_QUOTES, 'UTF-8'), 		 	
  		$itemCountRow, 		 	
  		$paymentStatus,
  		// button

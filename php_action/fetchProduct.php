@@ -56,23 +56,24 @@ if($result->num_rows > 0) {
 	$category = $row[11];
 
 	$imageUrl = substr($row[3], 3);
-	$productImage = "<img class='img-round' src='".$imageUrl."' style='height:30px; width:50px;'  />";
+	$safeImageUrl = htmlspecialchars((string)$imageUrl, ENT_QUOTES, 'UTF-8');
+	$productImage = "<img class='img-round' src='".$safeImageUrl."' style='height:30px; width:50px;' alt='' />";
 
  	$output['data'][] = array( 		
  		// image
  		$productImage,
  		// product name
- 		$row[1], 
+ 		htmlspecialchars((string)$row[1], ENT_QUOTES, 'UTF-8'), 
 		// barcode
-		$row[2],
+		htmlspecialchars((string)$row[2], ENT_QUOTES, 'UTF-8'),
  		// rate
  		$row[7],
  		// quantity 
  		$row[6], 		 	
  		// brand
- 		$brand,
+ 		htmlspecialchars((string)$brand, ENT_QUOTES, 'UTF-8'),
  		// category 		
- 		$category,
+ 		htmlspecialchars((string)$category, ENT_QUOTES, 'UTF-8'),
  		// active
  		$active,
  		// button

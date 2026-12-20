@@ -1,0 +1,41 @@
+name: PHP syntax validation
+
+on:
+  pull_request:
+    branches:
+      - one
+
+permissions:
+  contents: read
+
+jobs:
+  php-lint:
+    name: PHP syntax lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Lint changed PHP files
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- '*.php')
+          if [[ ${#files[@]} -eq 0 ]]; then
+            echo "No changed PHP files to lint."
+            exit 0
+          fi
+          for file in "${files[@]}"; do
+            if [[ -f "$file" ]]; then
+              php -l "$file"
+            fi
+          done

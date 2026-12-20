@@ -52,7 +52,7 @@ if($result->num_rows > 0) {
  		// purchase date
  		$row[1],
  		// supplier name
- 		$supplierRow[0], 
+ 		htmlspecialchars((string)$supplierRow[0], ENT_QUOTES, 'UTF-8'), 
  		// item count		 	
  		$itemCountRow, 		 	
  		$paymentStatus,

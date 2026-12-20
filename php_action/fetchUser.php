@@ -17,7 +17,7 @@ if($result->num_rows > 0) {
  while($row = $result->fetch_array()) {
  	$userid = $row[0];
  	// active 
- 	$username = $row[1];
+ 	$username = htmlspecialchars((string)$row[1], ENT_QUOTES, 'UTF-8');
 
  	$button = '<!-- Single button -->
 	<div class="btn-group">

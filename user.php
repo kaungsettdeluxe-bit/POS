@@ -1,5 +1,6 @@
 <?php require_once 'php_action/db_connect.php' ?>
-<?php require_once 'includes/header.php'; ?>
+<?php require_once 'includes/header.php';
+if ((int) $_SESSION['userId'] !== 1) { http_response_code(403); exit('Administrator access required.'); } ?>
 
 <div class="row">
 	<div class="col-md-12">
