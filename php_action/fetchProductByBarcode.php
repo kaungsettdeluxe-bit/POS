@@ -7,5 +7,5 @@ $stmt=$connect->prepare('SELECT product_id, product_name, barcode, rate, quantit
 if(!$stmt){echo json_encode(null);exit;}
 $stmt->bind_param('s',$barcode);$stmt->execute();$result=$stmt->get_result();
 $row=$result?$result->fetch_assoc():null;$stmt->close();
-echo json_encode($row);
+echo json_encode($row ? array_values($row) : null);
 ?>
